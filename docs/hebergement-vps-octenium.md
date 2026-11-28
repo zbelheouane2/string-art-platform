@@ -55,13 +55,21 @@ La construction du site prend 15 à 25 minutes sur ce serveur. Si la connexion d
 
 ## 5. Basculer de Render vers le VPS
 
-1. Faire une commande de test sur le nouveau site, puis l'annuler dans l'admin.
-2. Juste avant de faire connaître la nouvelle adresse, recopier les données pour avoir les toutes dernières commandes :
-   ```bash
-   bash /opt/deekra/deploy/vps/migrer-donnees.sh
-   ```
-3. Mettre la nouvelle adresse partout : profils Facebook et Instagram, WhatsApp Business, Google Sheet si besoin, et le **QR code** de la carte du kit (il pointe vers l'ancienne adresse et doit être refait).
-4. Garder Render allumé une à deux semaines, le temps que tout le monde passe sur la nouvelle adresse, puis le supprimer (et l'alerte UptimeRobot).
+Cas de deekra.com : le domaine pointe d'abord vers Render, puis vers le VPS. On garde la même adresse, seuls les enregistrements DNS changent.
+
+1. **Essayer le VPS avant la bascule** sur son adresse d'essai, affichée à la fin de l'installation (`https://41-111-22-33.sslip.io`, avec l'IP du serveur) : accueil, générateur, admin. Faire une commande de test puis l'annuler dans l'admin.
+2. **La veille**, dans la zone DNS de deekra.com, mettre la durée (TTL) des enregistrements `@` et `www` à 300 secondes (5 minutes), si Octenium le permet. La bascule sera plus rapide.
+3. **Le jour J, à une heure calme (le soir)** :
+   1. recopier les données de Render vers le VPS, pour avoir les toutes dernières commandes :
+      ```bash
+      bash /opt/deekra/deploy/vps/migrer-donnees.sh
+      ```
+   2. aussitôt après, dans la zone DNS : l'enregistrement **A** `@` prend l'IP du VPS ; l'enregistrement **CNAME** `www` est supprimé et remplacé par un **A** `www` vers l'IP du VPS ;
+   3. 5 à 30 minutes plus tard, `https://deekra.com/api/health` répond depuis le VPS (le cadenas https arrive seul).
+4. **Le lendemain** : ouvrir l'admin de Render (`https://deekra-iosi.onrender.com/admin`). Une commande passée là-bas après la copie (pendant les quelques minutes du changement de DNS) est à recopier à la main dans l'admin du VPS. Ne pas relancer `migrer-donnees.sh` : il remplacerait les commandes reçues entre-temps sur le VPS.
+5. Dans Render → **Settings** → **Custom Domains**, retirer deekra.com. Garder Render une à deux semaines, puis le supprimer (et l'alerte UptimeRobot).
+
+Si deekra.com ne pointait pas encore vers Render, il suffit de faire l'étape 3.1, puis de créer les deux enregistrements A.
 
 ## Au quotidien
 

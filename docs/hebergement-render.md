@@ -57,7 +57,16 @@ L'offre gratuite de Render endort le site après 15 minutes sans visite (le visi
 
 ## 5. Nom de domaine (facultatif, plus tard)
 
-Render → service **deekra** → **Settings** → **Custom Domains** → **Add Custom Domain** (ex. `deekra.com`). Render indique les enregistrements à créer chez le vendeur du nom. Le cadenas HTTPS est fourni gratuitement. Mettre ensuite la nouvelle adresse dans **PUBLIC_BASE_URL**.
+1. Render → service **deekra** → **Settings** → **Custom Domains** → **Add Custom Domain** : `deekra.com`. Render ajoute aussi `www.deekra.com` (redirigé vers `deekra.com`).
+2. Render affiche les enregistrements à créer chez le vendeur du nom (zone DNS). En général :
+   - type **A**, nom `@`, valeur `216.24.57.1` ;
+   - type **CNAME**, nom `www`, valeur `deekra-iosi.onrender.com`.
+   Recopier exactement ce que Render affiche. Supprimer les autres enregistrements `@` et `www` (A, AAAA ou CNAME de « parking »).
+3. Revenir sur Render et cliquer sur **Verify** à côté de chaque domaine (quelques minutes à quelques heures). Le cadenas HTTPS est fourni gratuitement.
+4. Render → **Environment** : mettre `https://deekra.com` dans **PUBLIC_BASE_URL** et **NEXT_PUBLIC_SITE_URL**, puis **Save, rebuild and deploy**.
+5. UptimeRobot : remplacer l'adresse surveillée par `https://deekra.com/api/health`.
+
+Passage plus tard au VPS Octenium avec le même domaine : `docs/hebergement-vps-octenium.md`, étape 5.
 
 ## Mises à jour du site
 
