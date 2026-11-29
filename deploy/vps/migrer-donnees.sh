@@ -20,6 +20,19 @@ case "$OLD_URL" in
   postgres://*|postgresql://*) ;;
   *) die "l'adresse doit commencer par postgresql://" ;;
 esac
+# Prisma accepte des options (pgbouncer=true, schema=…, connection_limit=…) que pg_dump refuse :
+# on ne garde que les options PostgreSQL standard (sslmode, etc.).
+OLD_URL="$(OLD_URL="$OLD_URL" python3 -c '
+import os, urllib.parse as u
+p = u.urlsplit(os.environ["OLD_URL"])
+drop = {"pgbouncer", "schema", "connection_limit", "pool_timeout", "statement_cache_size", "socket_timeout", "connect_timeout"}
+q = [(k, v) for k, v in u.parse_qsl(p.query, keep_blank_values=True) if k not in drop]
+netloc = p.netloc
+# Supabase : le port 6543 (mode « transaction ») gêne pg_dump ; le 5432 (mode « session ») convient.
+if p.hostname and p.hostname.endswith(".pooler.supabase.com") and p.port == 6543:
+    netloc = netloc[: netloc.rfind(":")] + ":5432"
+print(u.urlunsplit(p._replace(netloc=netloc, query=u.urlencode(q))))
+')"
 case "$OLD_URL" in
   *render.com*) warn "ancienne base sur Render : si elle est en offre gratuite, elle est supprimée 30 jours après sa création." ;;
 esac
