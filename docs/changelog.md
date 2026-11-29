@@ -1,5 +1,9 @@
 # Historique
 
+## 2026-11-29
+- **Nouvelle image d'aperçu des liens** (WhatsApp, Messenger, Facebook) : logo actuel « Deekra — L'art du fil » en grand, portrait en fil du couple au centre avec la photo d'origine en médaillon, adresse deekra.com. Fichier renommé `public/og/deekra-apercu-v2.jpg` pour que Facebook et WhatsApp ne gardent pas l'ancienne image en mémoire.
+- **Icône iPhone** (`apple-icon.png`) alignée sur l'icône du site : « D » crème sur fond rouge, à la place de l'ancienne tête en fils.
+
 ## 2026-11-26
 - **Portraits en fil du site recalculés avec le moteur v0.3.0** (choix du propriétaire, photo par photo, sur planches avant/après). Style Contrasté : bébé, caftan, chat, couple-femme, femme, fillette, grand-père, haïk, martyr, photographe, touareg. Style Équilibré : Ben M'hidi, boucles, couple, jeune, Joconde. Inchangés : « soi » (version actuelle préférée) et « dame » (pas de photo d'origine). Cadrage identique à la photo affichée, 2 300 fils, mêmes dimensions qu'avant. Planches : `/mnt/project-files/rendus-site-v030/`.
 - **Moteur v0.3.0 : nouveaux réglages des 3 styles du studio** (Doux, Équilibré, Contrasté), après étude du générateur concurrent alinedeco et un banc de 432 combinaisons à 2 000 fils (photos femme et couple). Nouveau réglage `soften` (compression des tons : noirs éclaircis, blancs grisés), CLAHE allégé ou supprimé, pénalité des zones claires propre à chaque style. Ressemblance mesurée (SSIM flou, moyenne des 2 photos) : 1,465 → 1,508 pour le style par défaut ; meilleure que celle d'alinedeco dessiné avec notre rendu physique (couple : 0,689/0,825 contre 0,632/0,791). Visage traité comme le reste de l'image (choix du propriétaire à l'œil : rendu plus régulier, 2ᵉ visage visible sur les photos de couple) et au moins 2 300 fils posés (nouveau paramètre `min_lines`). Les portraits déjà validés gardent leur version (la version du moteur est enregistrée dans chaque document).

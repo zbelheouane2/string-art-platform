@@ -9,8 +9,9 @@ const raw = (process.env.NEXT_PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL
 
 export const site = {
   url: raw || "http://localhost:3000",
-  /** Image d'aperçu des liens (1200 × 630). */
-  ogImage: { url: "/og/deekra-1200x630.jpg", width: 1200, height: 630 },
+  /** Image d'aperçu des liens (1200 × 630). Changer le nom du fichier à chaque nouveau visuel :
+   *  Facebook et WhatsApp gardent en mémoire une image par adresse. */
+  ogImage: { url: "/og/deekra-apercu-v2.jpg", width: 1200, height: 630 },
   /** Langue et pays annoncés à Facebook (og:locale). */
   ogLocales: { fr: "fr_DZ", en: "en_US", ar: "ar_DZ" } as Record<string, string>,
 } as const;
