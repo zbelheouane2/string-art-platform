@@ -16,6 +16,8 @@ if [ -z "$OLD_URL" ]; then
   read -r -s -p "Adresse de l'ancienne base (postgresql://…, rien ne s'affiche, c'est normal) : " OLD_URL </dev/tty
   echo
 fi
+# Un copier-coller depuis un téléphone ajoute souvent des espaces ou un retour à la ligne invisibles.
+OLD_URL="$(printf '%s' "$OLD_URL" | tr -d '[:space:]')"
 case "$OLD_URL" in
   postgres://*|postgresql://*) ;;
   *) die "l'adresse doit commencer par postgresql://" ;;
@@ -33,6 +35,12 @@ if p.hostname and p.hostname.endswith(".pooler.supabase.com") and p.port == 6543
     netloc = netloc[: netloc.rfind(":")] + ":5432"
 print(u.urlunsplit(p._replace(netloc=netloc, query=u.urlencode(q))))
 ')"
+# Aide au dépannage, sans le mot de passe.
+OLD_URL="$OLD_URL" python3 -c '
+import os, urllib.parse as u
+p = u.urlsplit(os.environ["OLD_URL"])
+print("    utilisateur : %r | serveur : %s:%s | base : %r" % (p.username, p.hostname, p.port, p.path.lstrip("/")))
+'
 case "$OLD_URL" in
   *render.com*) warn "ancienne base sur Render : si elle est en offre gratuite, elle est supprimée 30 jours après sa création." ;;
 esac
