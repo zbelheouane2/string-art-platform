@@ -18,7 +18,7 @@ describe("SEO", () => {
     const og = m.openGraph as { url: string; locale: string; images: { url: string; width: number }[] };
     expect(og.url).toBe("/ar/kit");
     expect(og.locale).toBe("ar_DZ");
-    expect(og.images[0]).toMatchObject({ url: "/og/deekra-1200x630.jpg", width: 1200 });
+    expect(og.images[0]).toMatchObject({ url: "/og/deekra-apercu-v2.jpg", width: 1200 });
     expect((m.twitter as { card: string }).card).toBe("summary_large_image");
   });
 

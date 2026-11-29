@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 test("aperçu des liens, adresse canonique et versions linguistiques", async ({ page }) => {
   await page.goto("/ar/kit");
   const og = (p: string) => page.locator(`meta[property="og:${p}"]`).first().getAttribute("content");
-  expect(await og("image")).toMatch(/^https?:\/\/.+\/og\/deekra-1200x630\.jpg$/);
+  expect(await og("image")).toMatch(/^https?:\/\/.+\/og\/deekra-apercu-v2\.jpg$/);
   expect(await og("url")).toMatch(/\/ar\/kit$/);
   expect(await og("locale")).toBe("ar_DZ");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/ar\/kit$/);
   for (const l of ["fr", "en", "ar", "x-default"]) await expect(page.locator(`link[rel="alternate"][hreflang="${l}"]`)).toHaveCount(1);
-  const image = await page.request.get("/og/deekra-1200x630.jpg");
+  const image = await page.request.get("/og/deekra-apercu-v2.jpg");
   expect(image.ok()).toBe(true);
   expect(Number(image.headers()["content-length"] ?? (await image.body()).length)).toBeLessThan(300_000);
 });
