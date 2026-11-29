@@ -1,5 +1,7 @@
 # Caddy obtient et renouvelle seul le certificat HTTPS (Let's Encrypt) et redirige http:// vers https://.
-{$DOMAIN}, www.{$DOMAIN} {
+# TEST_HOST : adresse d'essai (IP.sslip.io, mise par le script d'installation) qui marche avant que
+# le domaine pointe vers ce serveur.
+{$DOMAIN}, www.{$DOMAIN}, {$TEST_HOST:localhost} {
 	encode zstd gzip
 	# HSTS : le site l'envoie déjà (next.config.ts) ; Caddy l'ajoute seulement s'il manque (pages d'erreur).
 	header ?Strict-Transport-Security "max-age=63072000; includeSubDomains"

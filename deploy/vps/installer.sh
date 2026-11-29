@@ -130,6 +130,8 @@ if [ ! -f "$ENV_FILE" ]; then
 # Réglages du site DeeKra sur ce serveur. Ne jamais envoyer ce fichier ni le copier ailleurs.
 # Après une modification : bash /opt/deekra/deploy/vps/mettre-a-jour.sh
 DOMAIN=$DOMAIN
+# Adresse d'essai du serveur, utilisable avant que le domaine pointe ici.
+TEST_HOST=${IP//./-}.sslip.io
 POSTGRES_VERSION=17
 POSTGRES_PASSWORD=$(rand)
 ENGINE_TOKEN=$(rand)
@@ -208,6 +210,7 @@ cat <<FIN
   Installation terminée.
 
   Site   : https://$DOMAIN
+  Essai  : https://$(grep -E '^TEST_HOST=' "$ENV_FILE" | cut -d= -f2-)   (marche avant le changement du DNS)
   Admin  : https://$DOMAIN/admin
   État   : https://$DOMAIN/api/health
 
