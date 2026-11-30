@@ -92,6 +92,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               </figure>
             </div>
             <div className="hero-copy">
+              <p className="eyebrow hero-eyebrow">{t("hero.eyebrow")}</p>
               <h1 id="hero-title">
                 {t("hero.titleStart")} <em>{t("hero.titleAccent")}</em>
               </h1>
