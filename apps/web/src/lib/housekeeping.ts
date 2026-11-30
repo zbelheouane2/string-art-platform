@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { purgePortraits } from "./retention";
+import { purgeLeads, purgePortraits } from "./retention";
 
 const EVERY_MS = 6 * 3_600_000;
 let last = 0;
@@ -14,4 +14,5 @@ export function maybeHousekeep(now = Date.now()) {
   if (now - last < EVERY_MS) return;
   last = now;
   purgePortraits(db()).catch((e) => console.error("[ménage] effacement des portraits impossible", e instanceof Error ? e.message : e));
+  purgeLeads(db()).catch((e) => console.error("[ménage] effacement des commandes non terminées impossible", e instanceof Error ? e.message : e));
 }

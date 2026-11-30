@@ -450,6 +450,7 @@
           "h": "Data we collect",
           "p": [
             "For an order: first and last name, phone number, wilaya, commune, delivery mode and number of kits. For a gift sent from abroad: also the buyer's contact details, an optional email address and the card message.",
+            "If you start an order without sending it: the name, phone number, wilaya and basket already entered, saved as soon as the number is complete.",
             "To create your portrait: the photo you choose. It is used only for the calculation and is not kept; we keep only a digital fingerprint that cannot be used to rebuild it.",
             "For the voice guide: your code and your progress, kept on your device.",
             "For security: a fingerprint of your IP address, used to limit code attempts. The address itself is not stored."
@@ -459,6 +460,7 @@
           "h": "Why we use it",
           "p": [
             "To confirm, prepare and deliver your order, calculate your portrait, guide you while you make it and protect the site against abuse.",
+            "If an order is not finished, we may message you on WhatsApp to help you complete it.",
             "We do not sell your data and we never publish your photos. Your name, phone number and photos are never shared with measurement or advertising tools."
           ]
         },
@@ -482,6 +484,7 @@
           "p": [
             "Your photo: not kept.",
             "Order data: for as long as it takes to process the order, the delivery and any exchange, then for the period required by our accounting and tax obligations.",
+            "An order started but not sent: 30 days at most.",
             "The code on your device: 30 days, renewed each time you use it."
           ]
         },
@@ -1061,7 +1064,7 @@
     "total": "Items total",
     "submit": "Place my order",
     "sending": "Sending…",
-    "privacy": "Your details are only used to deliver your order. We don't ask for your full address: the courier will call you.",
+    "privacy": "Your details are only used to process your order. If you don't finish it, we may message you on WhatsApp to help. We don't ask for your full address: the courier will call you.",
     "errors": {
       "nameShort": "Enter your full name.",
       "nameLong": "Name too long.",

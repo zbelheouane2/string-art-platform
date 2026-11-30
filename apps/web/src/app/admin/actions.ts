@@ -19,6 +19,7 @@ import {
 } from "@/lib/admin/auth";
 import { normalizeLogin, verifyPassword } from "@/lib/admin/passwords";
 import { decrementStock, restoreStock } from "@/lib/admin/stock";
+import { TRACKING_RE, TRACKING_URL_RE } from "@/lib/admin/trackingMessage";
 import { syncOrderStatusToSheet } from "@/lib/notify/orderSheet";
 import { createCodeBatch, MAX_BATCH, BATCH_RE } from "@/lib/admin/codeBatches";
 import { normalizePromo } from "@/lib/promoRules";
@@ -94,6 +95,40 @@ export async function setOrderStatusAction(form: FormData): Promise<void> {
   await syncOrderStatusToSheet(number, status.data!);
   const back = String(form.get("back") ?? "");
   go(back.startsWith("/admin/commandes") ? back.split("?")[0] : "/admin/commandes", { ok: `Commande ${number} mise à jour.` });
+}
+
+/** Numéro de colis saisi (ou effacé) pour une commande confirmée ou expédiée. */
+export async function setTrackingAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("orders");
+  const number = String(form.get("number") ?? "");
+  const tracking = String(form.get("tracking") ?? "").replace(/\s+/g, "").toUpperCase();
+  const back = String(form.get("back") ?? "").startsWith("/admin/commandes") ? String(form.get("back")) : "/admin/commandes";
+  if (!/^DK-[0-9A-Z]{6}$/.test(number)) go(back, { erreur: "Commande invalide." });
+  if (tracking && !TRACKING_RE.test(tracking)) go(back, { erreur: "Numéro de colis : lettres, chiffres et tirets seulement." });
+  const done = await db().order.updateMany({ where: { number }, data: { trackingNumber: tracking || null } });
+  if (done.count === 0) go(back, { erreur: "Commande introuvable." });
+  await audit(me.actor, "order.tracking", number, { tracking: tracking || null });
+  go(back.split("?")[0], { ok: tracking ? `Numéro de colis enregistré pour ${number}.` : `Numéro de colis retiré pour ${number}.` });
+}
+
+/* ---------------- Commandes non terminées ---------------- */
+
+const LEAD_ACTIONS = { CONTACTED: "Marqué comme relancé.", DISMISSED: "Retiré de la liste.", NEW: "Remis dans « À relancer »." } as const;
+
+export async function setLeadStatusAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("orders");
+  const id = String(form.get("id") ?? "");
+  const status = z.enum(["CONTACTED", "DISMISSED", "NEW"]).safeParse(form.get("status"));
+  const back = String(form.get("back") ?? "") === "CONTACTED" ? "/admin/relances?vue=relances" : "/admin/relances";
+  if (!status.success || !/^[a-z0-9]{10,40}$/.test(id)) go(back, { erreur: "Action invalide." });
+  const done = await db().checkoutLead.updateMany({
+    where: { id, status: { in: ["NEW", "CONTACTED", "DISMISSED"] } },
+    data: status.data === "CONTACTED" ? { status: "CONTACTED", contactedAt: new Date(), contactedBy: me.actor } : { status: status.data! },
+  });
+  if (done.count === 0) go(back, { erreur: "Fiche introuvable (déjà devenue une commande ?)." });
+  await audit(me.actor, "lead.status", id, { status: status.data });
+  revalidatePath("/admin/relances");
+  go(back, { ok: LEAD_ACTIONS[status.data!] });
 }
 
 /* ---------------- Prix et options ---------------- */
@@ -222,6 +257,8 @@ export async function updateCarrierAction(form: FormData): Promise<void> {
   const name = String(form.get("name") ?? c!.name).trim().slice(0, 60) || c!.name;
   const logo = String(form.get("logoUrl") ?? "").trim();
   if (logo && !/^(https:\/\/|\/)[^\s"'<>]{1,300}$/.test(logo)) go(back, { erreur: "Logo : adresse https:// ou chemin commençant par /." });
+  const trackingUrl = String(form.get("trackingUrl") ?? "").trim();
+  if (trackingUrl && !TRACKING_URL_RE.test(trackingUrl)) go(back, { erreur: "Adresse de suivi : elle doit commencer par https:// (ex. https://exemple.dz/suivi/{code})." });
   const active = form.get("active") === "on";
   const home = form.get("home") === "on";
   const desk = form.get("desk") === "on";
@@ -229,7 +266,7 @@ export async function updateCarrierAction(form: FormData): Promise<void> {
   if (!active && (await db().carrier.count({ where: { active: true, code: { not: c!.code } } })) === 0) {
     go(back, { erreur: "Il faut au moins une société active : sinon plus personne ne peut commander." });
   }
-  await db().carrier.update({ where: { code: c!.code }, data: { name, logoUrl: logo || null, active } });
+  await db().carrier.update({ where: { code: c!.code }, data: { name, logoUrl: logo || null, trackingUrl: trackingUrl || null, active } });
   await db().deliveryMethod.updateMany({ where: { provider: c!.code, code: { endsWith: "_home" } }, data: { active: home } });
   await db().deliveryMethod.updateMany({ where: { provider: c!.code, code: { endsWith: "_desk" } }, data: { active: desk } });
   await audit(me.actor, "carrier.updated", c!.code, { active, home, desk });

@@ -32,6 +32,13 @@ export const commerce = {
    * consultable, avant l'effacement de ses instructions pour libérer la base.
    */
   finishedPortraitRetentionDays: 7,
+  /**
+   * Commandes non terminées (téléphone saisi, formulaire pas envoyé) :
+   * - affichées dans l'admin après `quietMinutes` (le client est peut-être encore en train de remplir) ;
+   * - effacées après `retentionDays` jours ;
+   * - au plus `maxPerDevicePerHour` nouvelles fiches par appareil (anti-spam).
+   */
+  leads: { quietMinutes: 20, retentionDays: 30, maxPerDevicePerHour: 10 },
   /** Taille maximale d'une photo envoyée. */
   maxPhotoBytes: 15 * 1024 * 1024,
   acceptedPhotoTypes: ["image/jpeg", "image/png", "image/webp"],

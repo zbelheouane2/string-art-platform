@@ -450,6 +450,7 @@
           "h": "Données que nous collectons",
           "p": [
             "Pour une commande : nom et prénom, numéro de téléphone, wilaya, commune, mode de livraison et nombre de kits. Pour un cadeau envoyé depuis l'étranger : aussi les coordonnées de l'acheteur, une adresse e-mail facultative et le message de la carte.",
+            "Si vous commencez une commande sans l'envoyer : le nom, le numéro de téléphone, la wilaya et le panier déjà saisis, enregistrés dès que le numéro est complet.",
             "Pour créer votre portrait : la photo que vous choisissez. Elle sert uniquement au calcul et n'est pas conservée ; nous ne gardons qu'une empreinte numérique qui ne permet pas de la reconstituer.",
             "Pour le guide vocal : votre code et votre progression, gardés sur votre appareil.",
             "Pour la sécurité : une empreinte de votre adresse IP, utilisée pour limiter les essais de codes. L'adresse elle-même n'est pas enregistrée."
@@ -459,6 +460,7 @@
           "h": "Pourquoi nous les utilisons",
           "p": [
             "Pour confirmer, préparer et livrer votre commande, calculer votre portrait, vous guider pendant la réalisation et protéger le site contre les abus.",
+            "Si une commande n'est pas terminée, nous pouvons vous écrire sur WhatsApp pour vous aider à la finaliser.",
             "Nous ne vendons pas vos données et nous ne publions jamais vos photos. Votre nom, votre téléphone et vos photos ne sont jamais transmis à des outils de mesure ou de publicité."
           ]
         },
@@ -482,6 +484,7 @@
           "p": [
             "La photo : pas conservée.",
             "Les données de commande : le temps de traiter la commande, la livraison et un éventuel échange, puis la durée imposée par nos obligations comptables et fiscales.",
+            "Une commande commencée et non envoyée : 30 jours au plus.",
             "Le code sur votre appareil : 30 jours, renouvelés à chaque utilisation."
           ]
         },
@@ -1061,7 +1064,7 @@
     "total": "Total des articles",
     "submit": "Valider ma commande",
     "sending": "Envoi…",
-    "privacy": "Vos coordonnées servent uniquement à livrer votre commande. Nous ne demandons pas votre adresse complète : le livreur vous appelle.",
+    "privacy": "Vos coordonnées servent uniquement à traiter votre commande. Si vous ne la terminez pas, nous pourrons vous écrire sur WhatsApp pour vous aider. Nous ne demandons pas votre adresse complète : le livreur vous appelle.",
     "errors": {
       "nameShort": "Indiquez votre nom et prénom.",
       "nameLong": "Nom trop long.",

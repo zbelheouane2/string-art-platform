@@ -41,7 +41,7 @@ test.describe("espace admin étendu", () => {
     await login(page, login_, "employe-pass-123");
     await expect(page.locator(".admin-who")).toContainText("Karim Test");
     const nav = await page.locator(".admin-nav a").allTextContents();
-    expect(nav).toEqual(["Tableau de bord", "Commandes", "Stock", "Annonce", "FAQ", "Avis clients"]);
+    expect(nav).toEqual(["Tableau de bord", "Commandes", "Commandes non terminées", "Stock", "Annonce", "FAQ", "Avis clients"]);
     // Rubriques réservées : renvoi au tableau de bord avec un message.
     for (const url of ["/admin/prix", "/admin/textes", "/admin/comptes", "/admin/google-sheets", "/admin/clients"]) {
       await page.goto(url);

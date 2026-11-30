@@ -5,7 +5,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { wilayaName } from "@/config/wilayas";
 import { confirmationLink } from "@/lib/admin/orderConfirmation";
-import { setOrderStatusAction } from "../actions";
+import { trackingLink } from "@/lib/admin/trackingMessage";
+import { setOrderStatusAction, setTrackingAction } from "../actions";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ function searchWhere(term: string): Prisma.OrderWhereInput {
   return {
     OR: [
       { number: { contains: term.toUpperCase() } },
+      { trackingNumber: { contains: term.replace(/\s+/g, "").toUpperCase() } },
       { customer: { fullName: { contains: term, mode: "insensitive" } } },
       { shippingAddress: { path: ["recipient", "fullName"], string_contains: term } },
       ...(digits.length >= 4 ? [{ customer: { phone: { contains: digits } } }, { shippingAddress: { path: ["recipient", "phone"], string_contains: digits } }] : []),
@@ -35,7 +37,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     where: { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { customer: true, deliveryMethod: true, items: { include: { product: true } } },
+    include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } } },
   });
   const carriers = await db().carrier.findMany();
   return (
@@ -103,6 +105,20 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
                       })
                     : null;
+                // Colis parti : message de suivi (numéro de colis et lien de la société), même destinataire que la confirmation.
+                const trackLink =
+                  o.status === "SHIPPED"
+                    ? trackingLink({
+                        number: o.number,
+                        locale: o.customer.locale,
+                        ...contact,
+                        carrierName: carrier?.name ?? null,
+                        trackingNumber: o.trackingNumber,
+                        trackingUrl: carrier?.trackingUrl ?? null,
+                        cashOnDelivery: o.payments.some((p) => p.paymentMethod.code === "cod"),
+                        giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
+                      })
+                    : null;
                 return (
                   <tr key={o.id}>
                     <td data-label="Commande">
@@ -157,6 +173,29 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                               Marquer confirmée
                             </button>
                           </form>
+                        </div>
+                      )}
+                      {(o.status === "CONFIRMED" || o.status === "SHIPPED") && (
+                        <form action={setTrackingAction} className="a-inline a-tracking">
+                          <input type="hidden" name="number" value={o.number} />
+                          <label className="visually-hidden" htmlFor={`tr-${o.number}`}>
+                            Numéro de colis de {o.number}
+                          </label>
+                          <input id={`tr-${o.number}`} name="tracking" className="a-input a-input-sm" dir="ltr" defaultValue={o.trackingNumber ?? ""} placeholder="N° de colis" maxLength={40} />
+                          <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
+                            Enregistrer
+                          </button>
+                        </form>
+                      )}
+                      {o.status === "SHIPPED" && (
+                        <div className="a-confirm">
+                          {trackLink ? (
+                            <a className="a-btn a-btn-sm a-btn-wa" href={trackLink} target="_blank" rel="noopener noreferrer">
+                              Envoyer le suivi sur WhatsApp
+                            </a>
+                          ) : (
+                            <span className="a-muted">Numéro WhatsApp invalide</span>
+                          )}
                         </div>
                       )}
                       <form action={setOrderStatusAction} className="a-inline">

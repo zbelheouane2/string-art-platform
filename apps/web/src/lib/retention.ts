@@ -29,3 +29,14 @@ export async function purgePortraits(client: PrismaClient, now = new Date()) {
   }
   return { trials: trials.count, finished: finished.count };
 }
+
+/**
+ * Efface les commandes non terminées plus anciennes que
+ * `commerce.leads.retentionDays` jours (relancées ou non).
+ */
+export async function purgeLeads(client: PrismaClient, now = new Date()) {
+  const cutoff = new Date(now.getTime() - commerce.leads.retentionDays * DAY_MS);
+  const { count } = await client.checkoutLead.deleteMany({ where: { createdAt: { lt: cutoff } } });
+  if (count > 0) await client.auditLog.create({ data: { actor: "system", action: "leads.purged", meta: { count } } });
+  return count;
+}
