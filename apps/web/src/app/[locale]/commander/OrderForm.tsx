@@ -22,7 +22,9 @@ import {
 } from "@/lib/promoRules";
 import { HONEYPOT } from "@/lib/orderSchema";
 import { encodeLines } from "@/lib/shopTypes";
+import { leadFromDraft } from "@/lib/leads";
 import { orderAction, type OrderState } from "./actions";
+import { saveLeadAction } from "./leadAction";
 import { checkPromoAction } from "./promoAction";
 
 interface Props {
@@ -69,6 +71,29 @@ function Field({
       )}
     </div>
   );
+}
+
+/** Jeton de l'onglet : relie la saisie en cours à la commande finale (commandes non terminées). */
+function useLeadToken(): string {
+  const [token, setToken] = useState("");
+  useEffect(() => {
+    const fresh = () =>
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    let t = "";
+    try {
+      t = sessionStorage.getItem("dk-lead") ?? "";
+      if (!t) {
+        t = fresh();
+        sessionStorage.setItem("dk-lead", t);
+      }
+    } catch {
+      t = fresh();
+    }
+    setToken(t);
+  }, []);
+  return token;
 }
 
 export function OrderForm({
@@ -166,6 +191,47 @@ export function OrderForm({
   const items = price.amountMinor * quantity;
   const subtotal = items + extras;
 
+  // Commande non terminée : dès qu'un numéro valide est tapé, la saisie est
+  // gardée (téléphone, nom, wilaya, panier) pour pouvoir relancer le client.
+  const leadToken = useLeadToken();
+  const cartCode = encodeLines({ [kitSlug]: quantity, ...optionLines });
+  const leadSent = useRef("");
+  const leadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveLead = () => {
+    if (leadTimer.current) clearTimeout(leadTimer.current);
+    leadTimer.current = setTimeout(() => {
+      const form = formRef.current;
+      if (!form || !leadToken) return;
+      const f = new FormData(form);
+      const get = (k: string) => String(f.get(k) ?? "");
+      const draft = {
+        token: leadToken,
+        fullName: get("fullName"),
+        phone: get("phone"),
+        gift,
+        buyerName: get("buyerName"),
+        buyerPhone: get("buyerPhone"),
+        wilaya,
+        commune: commune === OTHER_COMMUNE ? get("communeOther") : commune,
+        locale,
+        cart: cartCode,
+        website: get(HONEYPOT),
+      };
+      if (!leadFromDraft(draft)) return;
+      const key = JSON.stringify(draft);
+      if (key === leadSent.current) return;
+      leadSent.current = key;
+      saveLeadAction(draft).catch(() => {});
+    }, 600);
+  };
+  // Wilaya, commune, panier ou case « cadeau » modifiés : mise à jour de la fiche (si un numéro est déjà là).
+  useEffect(() => {
+    saveLead();
+  }, [wilaya, commune, cartCode, gift, leadToken]);
+  useEffect(() => () => {
+    if (leadTimer.current) clearTimeout(leadTimer.current);
+  }, []);
+
   // Code promo : vérifié par le serveur pour l'affichage, revérifié à la commande.
   const [promoInput, setPromoInput] = useState(v.promo ?? "");
   const [promo, setPromo] = useState<PromoRule | null>(null);
@@ -204,8 +270,10 @@ export function OrderForm({
         id="order-form"
         className="order-form checkout-main"
         noValidate
+        onBlur={saveLead}
       >
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="leadToken" value={leadToken} />
         <input type="hidden" name="quantity" value={quantity} />
         <input type="hidden" name="options" value={encodeLines(optionLines)} />
         <input type="hidden" name="promo" value={promo?.code ?? ""} />

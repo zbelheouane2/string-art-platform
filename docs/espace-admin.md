@@ -35,3 +35,20 @@ Adresse : `/admin` (en français, hors moteurs de recherche).
 | Stock | `Product.stockQuantity`, `Product.soldOut` |
 
 Toutes les opérations sont notées dans `AuditLog` (acteur `admin` ou `admin:<identifiant>`), visibles dans Réglages → Journal.
+
+## Commandes non terminées (`/admin/relances`)
+
+Dès qu'un client tape un numéro de mobile valide sur la page de commande, sa saisie (nom, téléphone, wilaya, commune, panier, langue) est gardée dans `CheckoutLead`, même s'il ne valide pas. Pour un cadeau, c'est l'acheteur qui est gardé.
+
+- La fiche apparaît dans l'admin 20 minutes après la dernière saisie (`commerce.leads.quietMinutes`).
+- « Écrire sur WhatsApp » ouvre wa.me avec un message de relance dans la langue du client (`src/lib/leads.ts`), puis « C'est fait » la range dans « Déjà relancés ». « Retirer » l'écarte.
+- Si le client valide ensuite sa commande (même onglet ou même numéro), la fiche passe dans « Devenus commandes » avec le numéro de commande.
+- Effacement automatique après 30 jours (`commerce.leads.retentionDays`), par le ménage lancé depuis `/api/health` (vérification Docker toutes les 30 minutes sur le VPS).
+- Anti-spam : champ piège, 10 nouvelles fiches par appareil et par heure au plus.
+- Accès : administrateur et employé (comme les commandes). Mention ajoutée à la page « Données personnelles » et sous le bouton de commande.
+
+## Suivi des colis
+
+- Livraison → société → « Page de suivi des colis » : adresse https de la page de suivi du transporteur, avec `{code}` à la place du numéro de colis.
+- Commandes : un champ « N° de colis » sur les commandes confirmées et expédiées. Une commande expédiée affiche « Envoyer le suivi sur WhatsApp » (wa.me, gratuit) : numéro de commande, société, numéro de colis et lien de suivi, dans la langue du client (`src/lib/admin/trackingMessage.ts`). Pour un cadeau, le message va à l'acheteur.
+- La recherche des commandes trouve aussi un numéro de colis.

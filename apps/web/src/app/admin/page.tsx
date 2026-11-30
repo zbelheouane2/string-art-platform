@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/admin/permissions";
+import { leadsToFollowUp } from "@/lib/leadOrders";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "./AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +20,11 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     db().carrier.findMany({ where: { active: true }, select: { name: true } }),
     db().order.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { number: true, createdAt: true, totalMinor: true, status: true } }),
   ]);
-  const [reviewsPending, soldOut, toShip] = await Promise.all([
+  const [reviewsPending, soldOut, toShip, leads] = await Promise.all([
     db().customerReview.count({ where: { status: "PENDING" } }),
     db().product.count({ where: { soldOut: true, active: true, kind: { in: ["KIT", "ACCESSORY"] } } }),
     db().order.count({ where: { status: "CONFIRMED" } }),
+    db().checkoutLead.count({ where: leadsToFollowUp() }),
   ]);
   return (
     <AdminShell title="Tableau de bord" current="/admin">
@@ -37,6 +39,11 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <span>Confirmées, à expédier</span>
           <strong>{toShip}</strong>
           <Link href="/admin/commandes?etat=CONFIRMED">Voir</Link>
+        </li>
+        <li>
+          <span>Commandes non terminées</span>
+          <strong>{leads}</strong>
+          <Link href="/admin/relances">Relancer</Link>
         </li>
         <li>
           <span>Avis à valider</span>

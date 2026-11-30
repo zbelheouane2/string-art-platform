@@ -40,6 +40,11 @@ export default async function CarrierPage({ params, searchParams }: { params: Pr
             Logo (facultatif)
             <input name="logoUrl" className="a-input" defaultValue={carrier.logoUrl ?? ""} />
           </label>
+          <label className="a-span">
+            Page de suivi des colis (facultatif)
+            <input name="trackingUrl" className="a-input" inputMode="url" dir="ltr" defaultValue={carrier.trackingUrl ?? ""} placeholder="https://…/suivi/{code}" />
+            <small className="a-muted">Copiez l&apos;adresse de la page de suivi de la société. Écrivez {"{code}"} à l&apos;endroit du numéro de colis : il sera remplacé dans le message WhatsApp de suivi.</small>
+          </label>
           <fieldset className="a-span a-checks">
             <legend>Proposée aux clients</legend>
             <label>

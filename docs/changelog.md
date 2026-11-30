@@ -1,5 +1,11 @@
 # Historique
 
+## 2026-11-30
+- **Commandes non terminées** (demande du propriétaire) : dès qu'un numéro de mobile valide est tapé sur la page de commande, la saisie est gardée (table `CheckoutLead`). Nouvelle page admin « Commandes non terminées » (administrateur et employé) : bouton « Écrire sur WhatsApp » avec message de relance prérempli en FR/AR/EN, « C'est fait », « Retirer » ; une fiche passe seule dans « Devenus commandes » si le client valide ensuite. Compteur sur le tableau de bord. Effacement après 30 jours. Page « Données personnelles » et phrase sous le bouton de commande mises à jour (FR/EN/AR).
+- **Suivi des colis par WhatsApp** (gratuit, lien wa.me) : numéro de colis saisi sur la commande, adresse de la page de suivi réglable par société de livraison, bouton « Envoyer le suivi sur WhatsApp » sur les commandes expédiées.
+- **VPS** : vérification Docker du site toutes les 30 minutes, qui déclenche aussi le ménage (portraits terminés, commandes non terminées) ; il ne tournait plus depuis le départ de Render.
+- Tests : `leads.test.ts` (unitaires), `relances.spec.ts` (navigateur).
+
 ## 2026-11-29
 - **Nouvelle image d'aperçu des liens** (WhatsApp, Messenger, Facebook) : logo actuel « Deekra — L'art du fil » en grand, portrait en fil du couple au centre avec la photo d'origine en médaillon, adresse deekra.com. Fichier renommé `public/og/deekra-apercu-v2.jpg` pour que Facebook et WhatsApp ne gardent pas l'ancienne image en mémoire.
 - **Icône iPhone** (`apple-icon.png`) alignée sur l'icône du site : « D » crème sur fond rouge, à la place de l'ancienne tête en fils.

@@ -574,6 +574,14 @@
   background: #157347;
 }
 
+.a-tracking {
+  margin-block-end: 0.5rem;
+}
+
+.a-tracking .a-input {
+  max-inline-size: 12rem;
+}
+
 /* Réglages : Google Sheets, formulaires en colonnes */
 .a-field {
   display: grid;

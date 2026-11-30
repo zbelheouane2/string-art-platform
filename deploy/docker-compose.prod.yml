@@ -62,6 +62,13 @@ services:
     depends_on:
       db: { condition: service_healthy }
       engine: { condition: service_started }
+    # Vérification régulière : elle déclenche aussi le ménage du site (portraits
+    # terminés, commandes non terminées de plus de 30 jours), au plus toutes les 6 h.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30m
+      timeout: 30s
+      start_period: 2m
 
   # Création / mise à jour des tables et données de départ (à lancer à la main).
   migrate:

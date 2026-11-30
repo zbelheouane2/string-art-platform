@@ -151,6 +151,8 @@ model Order {
   shippingAddress  Json
   /// Envoi réussi de la ligne vers la Google Sheet (null : pas encore envoyée).
   sheetSentAt      DateTime?
+  /// Numéro de colis donné par la société de livraison (saisi dans l'admin).
+  trackingNumber   String?
   customer         Customer        @relation(fields: [customerId], references: [id])
   market           Market          @relation(fields: [marketId], references: [id])
   deliveryMethod   DeliveryMethod? @relation(fields: [deliveryMethodId], references: [id])
@@ -317,6 +319,8 @@ model Carrier {
   name           String
   /// Logo (chemin public ou URL https), facultatif.
   logoUrl        String?
+  /// Page de suivi des colis (https), « {code} » remplacé par le numéro de colis.
+  trackingUrl    String?
   active         Boolean   @default(true)
   /// Dernière mise à jour des tarifs (import ou modification).
   ratesUpdatedAt DateTime?
@@ -426,4 +430,44 @@ model CustomerReview {
   createdAt   DateTime     @default(now())
 
   @@index([status, createdAt])
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  ORDERED
+  DISMISSED
+}
+
+/**
+ * Commande commencée mais pas envoyée : enregistrée dès que le client a tapé
+ * un numéro valide, pour pouvoir le relancer sur WhatsApp. Effacée après
+ * `commerce.leads.retentionDays` jours.
+ */
+model CheckoutLead {
+  id          String     @id @default(cuid())
+  /// Jeton aléatoire de l'onglet du client : le même formulaire met à jour la même fiche.
+  token       String     @unique
+  /// Personne à relancer : l'acheteur pour un cadeau, sinon le client.
+  fullName    String     @default("")
+  phone       String
+  wilaya      String     @default("")
+  commune     String     @default("")
+  locale      String     @default("fr")
+  gift        Boolean    @default(false)
+  /// Panier au moment de la saisie : « slug:quantité » séparés par des virgules.
+  cart        String     @default("")
+  /// Empreinte de l'appareil (IP hachée, jamais l'IP) : limite anti-spam.
+  fingerprint String
+  status      LeadStatus @default(NEW)
+  /// Commande finalement passée (même onglet ou même numéro).
+  orderNumber String?
+  contactedBy String?
+  contactedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, updatedAt])
+  @@index([phone])
+  @@index([fingerprint, createdAt])
 }

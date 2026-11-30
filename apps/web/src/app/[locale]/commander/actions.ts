@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { commerce } from "@/config/commerce";
 import { clientFingerprint } from "@/lib/clientIp";
 import { db } from "@/lib/db";
+import { markLeadsOrdered } from "@/lib/leadOrders";
 import { createOrder } from "@/lib/orders";
 import { HONEYPOT, giftFieldErrors, orderSchema } from "@/lib/orderSchema";
 
@@ -40,5 +41,7 @@ export async function orderAction(_prev: OrderState, form: FormData): Promise<Or
   const result = await createOrder(parsed.data, base);
   if (!result.ok) return { fieldErrors: {}, formError: result.error, values };
   await db().auditLog.create({ data: { actor: "system", action: "order.device", target: fingerprint } });
+  // Commande non terminée enregistrée plus tôt : elle n'est plus à relancer.
+  await markLeadsOrdered(result.number, String(form.get("leadToken") ?? "").slice(0, 64), [parsed.data.phone, parsed.data.buyer?.phone ?? ""]);
   redirect(result.redirect ?? `/${parsed.data.locale}/commande/${result.number}`);
 }

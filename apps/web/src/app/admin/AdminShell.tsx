@@ -11,6 +11,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
     items: [
       { href: "/admin", label: "Tableau de bord", perm: "dashboard" },
       { href: "/admin/commandes", label: "Commandes", perm: "orders" },
+      { href: "/admin/relances", label: "Commandes non terminées", perm: "orders" },
       { href: "/admin/clients", label: "Clients", perm: "customers" },
       { href: "/admin/statistiques", label: "Statistiques", perm: "stats" },
     ],
