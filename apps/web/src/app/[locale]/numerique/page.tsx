@@ -11,7 +11,7 @@ const STEPS = ["buy", "print", "build", "thread"] as const;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "digital" });
-  return seoMetadata({ locale, path: "/numerique", title: `${t("title")} — ${brand.name}`, description: t("lead") });
+  return seoMetadata({ locale, path: "/numerique", title: t("meta.title", { brand: brand.name }), description: t("meta.description") });
 }
 
 /**

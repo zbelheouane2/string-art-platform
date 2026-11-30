@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "{brand} — a thread portrait of someone you love",
-    "description": "Give a kit that turns a photo into a stretched-thread portrait. Board, pre-set nails, thread and voice guide included."
+    "title": "Custom string art portrait from your photo, Algeria — {brand}",
+    "description": "A personalised gift: turn a photo into a 50 × 50 cm string art portrait. Complete kit, pre-set nails and voice guide included. Delivered in Algeria."
   },
   "a11y": {
     "skip": "Skip to content"
@@ -582,8 +582,8 @@
   },
   "kit": {
     "meta": {
-      "title": "The portrait kit — {brand}",
-      "description": "Everything about the kit: the board, the software, the voice guide and the steps, from the box to the portrait on your wall."
+      "title": "String art portrait kit 50 × 50 cm — {brand}",
+      "description": "Everything to make a string art portrait from a photo yourself: board, pre-set nails, thread, software and a step-by-step voice guide. Delivered in Algeria."
     },
     "what": {
       "eyebrow": "What is it?",
@@ -1160,7 +1160,11 @@
     "soonHelp": "Online payment from abroad will open soon.",
     "meanwhile": "Meanwhile:",
     "giftLink": "send a kit to someone in Algeria",
-    "demoLink": "try the voice guide"
+    "demoLink": "try the voice guide",
+    "meta": {
+      "title": "Digital string art portrait, do it yourself — {brand}",
+      "description": "Living outside Algeria? Get your code by email, turn a photo into a string art portrait and make it at home with the voice guide."
+    }
   },
   "accessories": {
     "title": "Complete your gift",
