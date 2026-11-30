@@ -92,6 +92,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               </figure>
             </div>
             <div className="hero-copy">
+              <p className="eyebrow hero-eyebrow">{t("hero.eyebrow")}</p>
               <h1 id="hero-title">
                 {t("hero.titleStart")} <em>{t("hero.titleAccent")}</em>
               </h1>
@@ -225,7 +226,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 <li key={g.key} data-reveal style={{ ["--i" as string]: i % 3 }} className={"occasions" in g ? "gift-wide" : undefined}>
                   <a className="gift-card" href="#acheter">
                     <div className="gift-img">
-                      {g.name ? <img src={im(`gifts.${g.key}.photo`)} alt="" width={600} height={600} loading="lazy" /> : <NailRing />}
+                      {g.name ? <img src={im(`gifts.${g.key}.photo`)} alt={t("gifts.photoAlt", { who: t(`gifts.items.${g.key}.title`) })} width={600} height={600} loading="lazy" /> : <NailRing />}
                       <span className="gift-placeholder">{t("gifts.placeholder")}</span>
                       {g.name && (
                         <span className="gift-art" aria-hidden="true">

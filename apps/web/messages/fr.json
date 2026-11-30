@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "{brand} — le portrait en fil de quelqu'un que vous aimez",
-    "description": "Offrez un kit pour transformer une photo en tableau en fil tendu. Planche, clous déjà posés, fil et guide vocal inclus."
+    "title": "Portrait en fil personnalisé, string art en Algérie — {brand}",
+    "description": "Cadeau personnalisé pour un mariage, un anniversaire ou la fête des mères : un tableau fil et clous (string art) fait à partir de votre photo. Livré en Algérie."
   },
   "a11y": {
     "skip": "Aller au contenu"
@@ -35,7 +35,7 @@
   },
   "hero": {
     "badge": "Idée cadeau",
-    "eyebrow": "Un portrait fait de leurs mains",
+    "eyebrow": "Portrait en fil · String art",
     "titleStart": "Le cadeau qu'on",
     "titleAccent": "ne range pas au placard",
     "lead": "Choisissez une photo qui compte, notre logiciel la traduit en un chemin de fil entre 240 clous. Il ne reste qu'à suivre la voix du guide : aucun talent artistique nécessaire.",
@@ -103,7 +103,8 @@
         }
       }
     },
-    "placeholder": "Visuel provisoire"
+    "placeholder": "Visuel provisoire",
+    "photoAlt": "Photo et son portrait en fil (string art) : {who}"
   },
   "what": {
     "eyebrow": "Dans la boîte",
@@ -582,8 +583,8 @@
   },
   "kit": {
     "meta": {
-      "title": "Le kit portrait — {brand}",
-      "description": "Tout sur le kit : la planche, le logiciel, le guide vocal et les étapes, de la boîte au portrait accroché."
+      "title": "Kit string art : portrait en fil 50 × 50 cm — {brand}",
+      "description": "Kit string art pour faire un tableau fil et clous à partir d'une photo : planche 50 × 50 cm, clous déjà posés, fil, logiciel et guide vocal. Livré en Algérie."
     },
     "what": {
       "eyebrow": "Qu'est-ce que c'est ?",
@@ -1160,7 +1161,11 @@
     "soonHelp": "Le paiement en ligne depuis l'étranger sera ouvert prochainement.",
     "meanwhile": "En attendant :",
     "giftLink": "offrir un kit à un proche en Algérie",
-    "demoLink": "essayer le guide vocal"
+    "demoLink": "essayer le guide vocal",
+    "meta": {
+      "title": "Portrait en fil numérique, string art à faire soi-même — {brand}",
+      "description": "Vous vivez hors d'Algérie ? Recevez votre code par e-mail, transformez une photo en portrait en fil (string art) et réalisez-le chez vous avec le guide vocal."
+    }
   },
   "accessories": {
     "title": "Complétez votre cadeau",

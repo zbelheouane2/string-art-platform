@@ -92,3 +92,25 @@ describe("mesure d'audience", () => {
     expect(() => track("purchase", { valueMinor: 490000, currency: "DZD", orderId: "DK-ABC123" })).not.toThrow();
   });
 });
+
+describe("titres et descriptions pour Google", () => {
+  const load = (l: string) => require(`../../messages/${l}.json`) as Record<string, any>;
+  it.each(["fr", "en", "ar"])("%s : accueil, kit et numérique ont un titre et une description à la bonne longueur", (l) => {
+    const m = load(l);
+    for (const meta of [m.meta, m.kit.meta, m.digital.meta]) {
+      expect(meta.title.replace("{brand}", "DeeKra").length).toBeLessThanOrEqual(65);
+      expect(meta.description.length).toBeGreaterThan(80);
+      expect(meta.description.length).toBeLessThanOrEqual(160);
+    }
+  });
+  it("mots-clés recherchés en Algérie présents", () => {
+    const fr = load("fr");
+    expect(fr.meta.title).toMatch(/portrait en fil/i);
+    expect(fr.meta.title).toMatch(/string art/i);
+    expect(fr.meta.description).toMatch(/cadeau personnalisé/i);
+    expect(fr.meta.description).toMatch(/fil et clous/i);
+    expect(fr.meta.description).toMatch(/mariage/i);
+    expect(load("en").meta.title).toMatch(/string art/i);
+    expect(load("ar").meta.title).toMatch(/لوحة بالخيط/);
+  });
+});
