@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Custom string art portrait from your photo, Algeria — {brand}",
-    "description": "A personalised gift: turn a photo into a 50 × 50 cm string art portrait. Complete kit, pre-set nails and voice guide included. Delivered in Algeria."
+    "description": "A personalised gift for a wedding, a birthday or Mother's Day: a string art portrait in nails and thread, made from your photo. Delivered in Algeria."
   },
   "a11y": {
     "skip": "Skip to content"
@@ -103,7 +103,8 @@
         }
       }
     },
-    "placeholder": "Temporary visual"
+    "placeholder": "Temporary visual",
+    "photoAlt": "A photo and its string art portrait: {who}"
   },
   "what": {
     "eyebrow": "In the box",
@@ -583,7 +584,7 @@
   "kit": {
     "meta": {
       "title": "String art portrait kit 50 × 50 cm — {brand}",
-      "description": "Everything to make a string art portrait from a photo yourself: board, pre-set nails, thread, software and a step-by-step voice guide. Delivered in Algeria."
+      "description": "String art kit to make a nail and thread portrait from a photo: 50 × 50 cm board, pre-set nails, thread, software and voice guide. Delivered in Algeria."
     },
     "what": {
       "eyebrow": "What is it?",

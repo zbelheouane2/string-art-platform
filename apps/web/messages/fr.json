@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Portrait en fil personnalisé, string art en Algérie — {brand}",
-    "description": "Cadeau personnalisé : transformez une photo en portrait en fil (string art) de 50 × 50 cm. Kit complet, clous déjà posés, guide vocal. Livraison en Algérie."
+    "description": "Cadeau personnalisé pour un mariage, un anniversaire ou la fête des mères : un tableau fil et clous (string art) fait à partir de votre photo. Livré en Algérie."
   },
   "a11y": {
     "skip": "Aller au contenu"
@@ -103,7 +103,8 @@
         }
       }
     },
-    "placeholder": "Visuel provisoire"
+    "placeholder": "Visuel provisoire",
+    "photoAlt": "Photo et son portrait en fil (string art) : {who}"
   },
   "what": {
     "eyebrow": "Dans la boîte",
@@ -583,7 +584,7 @@
   "kit": {
     "meta": {
       "title": "Kit string art : portrait en fil 50 × 50 cm — {brand}",
-      "description": "Tout pour réaliser soi-même un portrait en fil à partir d'une photo : planche, clous déjà posés, fil, logiciel et guide vocal pas à pas. Livré en Algérie."
+      "description": "Kit string art pour faire un tableau fil et clous à partir d'une photo : planche 50 × 50 cm, clous déjà posés, fil, logiciel et guide vocal. Livré en Algérie."
     },
     "what": {
       "eyebrow": "Qu'est-ce que c'est ?",

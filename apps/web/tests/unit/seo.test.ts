@@ -108,6 +108,8 @@ describe("titres et descriptions pour Google", () => {
     expect(fr.meta.title).toMatch(/portrait en fil/i);
     expect(fr.meta.title).toMatch(/string art/i);
     expect(fr.meta.description).toMatch(/cadeau personnalisé/i);
+    expect(fr.meta.description).toMatch(/fil et clous/i);
+    expect(fr.meta.description).toMatch(/mariage/i);
     expect(load("en").meta.title).toMatch(/string art/i);
     expect(load("ar").meta.title).toMatch(/لوحة بالخيط/);
   });
