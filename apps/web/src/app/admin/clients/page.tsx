@@ -1,21 +1,25 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { OWNER_UID, requireAdmin } from "@/lib/admin/auth";
 import { customerList } from "@/lib/admin/customers";
 import { wilayaName } from "@/config/wilayas";
-import { AdminShell, da, dateFr } from "../AdminShell";
+import { AdminShell, Flash, da, dateFr } from "../AdminShell";
+import { EraseCustomer } from "../_ui/EraseCustomer";
 
 export const dynamic = "force-dynamic";
 
 /** Clients (une fiche par téléphone) : nombre de commandes, montant, dernière commande. */
-export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireAdmin("customers");
-  const q = (await searchParams).q?.trim().toLowerCase() ?? "";
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; erreur?: string }> }) {
+  const me = await requireAdmin("customers");
+  const sp = await searchParams;
+  const q = sp.q?.trim().toLowerCase() ?? "";
+  const owner = me.uid === OWNER_UID;
   const all = await customerList();
   const digits = q.replace(/\D/g, "");
   const list = q ? all.filter((c) => c.fullName.toLowerCase().includes(q) || (digits.length >= 3 && c.phone.includes(digits))) : all;
   const repeat = all.filter((c) => c.orders > 1).length;
   return (
     <AdminShell title="Clients" current="/admin/clients" lead="Une fiche par numéro de téléphone. Ces données sont personnelles : ne les partagez pas et exportez-les seulement si nécessaire.">
+      <Flash ok={sp.ok} error={sp.erreur} />
       <ul className="a-stats">
         <li>
           <span>Clients</span>
@@ -62,6 +66,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                     <br />
                     {c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>}
                     {c.email && <span className="a-muted"> · {c.email}</span>}
+                    {owner && <EraseCustomer number={c.lastNumber} back="clients" />}
                   </td>
                   <td data-label="Wilaya">{c.wilaya ? `${c.wilaya} - ${wilayaName(c.wilaya, "fr") ?? ""}` : "—"}</td>
                   <td data-label="Commandes">{c.orders}</td>

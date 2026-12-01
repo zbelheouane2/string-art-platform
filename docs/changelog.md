@@ -1,6 +1,7 @@
 # Historique
 
 ## 2026-12-01
+- **Effacer les données d'un client** (demande du propriétaire, loi 18-07) : bouton « Effacer les données… » dans Clients et dans Commandes, réservé au propriétaire, confirmation en tapant EFFACER. Les commandes sont anonymisées (nom, téléphones, e-mail, commune, note, message cadeau, numéro de colis) et gardent montants, articles et wilaya ; relances et avis du client supprimés ; refus tant qu'une commande n'est pas livrée ou annulée ; trace dans le Journal. Ligne de la Google Sheet à effacer à la main. Tests : `erasure.test.ts`, `effacement.spec.ts`.
 - **Liaison Google Sheets réparée et plus parlante** (demande du propriétaire, le test répondait seulement « Pas de réponse valable de Google ») : le site suit lui-même la redirection de Google et, en cas d'échec, affiche la vraie cause (page de connexion = accès pas « Tout le monde », autorisation pas accordée, adresse changée après un nouveau déploiement, erreur du script, mot secret différent, script pas rattaché à la feuille). L'adresse collée est vérifiée (refus de `/dev`, de l'adresse de la feuille ou de l'éditeur, avec explication). Script Google version 4 : réponses toujours en JSON, page de vérification en ouvrant l'adresse `/exec`, verrou contre deux commandes simultanées. Étapes de l'admin réécrites. Test : `sheetLink.test.ts`.
 
 ## 2026-11-30

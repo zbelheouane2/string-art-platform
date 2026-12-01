@@ -13,6 +13,7 @@ const ACTION_FR: Record<string, string> = {
   "order.status": "État de commande changé",
   "orders.exported": "Export des commandes",
   "customers.exported": "Export des clients",
+  "customer.erased": "Données d'un client effacées (à sa demande)",
   "prices.saved": "Prix modifiés",
   "products.renamed": "Noms des articles modifiés",
   "stock.saved": "Stock modifié",
