@@ -36,7 +36,7 @@ describe("Google Sheets : pas de formule venant d'un client", () => {
 
   it("le script neutralise aussi (protège les anciennes feuilles) sans doubler l'apostrophe", () => {
     const s = sheetScript("secret-de-test-1234");
-    expect(SHEET_SCRIPT_VERSION).toBe(3);
+    expect(SHEET_SCRIPT_VERSION).toBe(4);
     expect(s).toContain("function cell(k, v)");
     expect(s).toContain('/^[=+@\\t\\r-]/');
     // Exécute la fonction cell du script généré.

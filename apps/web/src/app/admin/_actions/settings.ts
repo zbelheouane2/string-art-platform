@@ -5,7 +5,8 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { audit, go } from "@/lib/admin/actionHelpers";
 import { db } from "@/lib/db";
 import { orderRowFromDb, postToSheet, sendOrderToSheet } from "@/lib/notify/orderSheet";
-import { SHEET_SCRIPT_VERSION, SHEET_URL_RE } from "@/lib/notify/sheetScript";
+import { sheetTestError } from "@/lib/notify/sheetDiagnosis";
+import { checkSheetUrl, SHEET_SCRIPT_VERSION } from "@/lib/notify/sheetScript";
 import { getSetting, saveSetting } from "@/lib/settings";
 
 const PAGE = "/admin/google-sheets";
@@ -13,9 +14,10 @@ const PAGE = "/admin/google-sheets";
 export async function saveSheetAction(form: FormData): Promise<void> {
   const me = await requireAdmin("settings");
   const cur = await getSetting("googleSheet");
-  const url = String(form.get("url") ?? "").trim();
+  const checked = checkSheetUrl(String(form.get("url") ?? ""));
+  if ("error" in checked) go(PAGE, { erreur: checked.error });
+  const url = "url" in checked ? checked.url : "";
   const secret = String(form.get("secret") ?? "").trim();
-  if (url && !SHEET_URL_RE.test(url)) go(PAGE, { erreur: "L'adresse doit commencer par https://script.google.com/macros/s/… et finir par /exec." });
   if (secret.length < 16) go(PAGE, { erreur: "Mot secret trop court : générez-en un nouveau." });
   const enabled = form.get("enabled") === "on";
   if (enabled && !url) go(PAGE, { erreur: "Collez d'abord l'adresse de l'application Web Google." });
@@ -42,19 +44,12 @@ export async function testSheetAction(): Promise<void> {
   const cur = await getSetting("googleSheet");
   if (!cur.url) go(PAGE, { erreur: "Collez d'abord l'adresse de l'application Web Google, puis enregistrez." });
   const r = await postToSheet(cur, { type: "test" });
-  const ok = r?.ok === true;
+  const ok = r.ok === true;
   await saveSetting("googleSheet", { ...cur, lastTestAt: new Date().toISOString(), lastTestOk: ok }, me.actor);
-  await audit(me.actor, "settings.google_sheet_test", "googleSheet", { ok });
-  if (!ok) {
-    go(PAGE, {
-      erreur:
-        r?.error === "secret"
-          ? "Google a répondu, mais le mot secret ne correspond pas. Recopiez le script (étape 2) puis redéployez-le."
-          : "Pas de réponse valable de Google. Vérifiez l'adresse et que l'accès est « Tout le monde » (étape 4).",
-    });
-  }
-  if (r?.version !== SHEET_SCRIPT_VERSION) go(PAGE, { ok: "Liaison active, mais avec l'ancien script : recopiez le nouveau (étape 2) pour la colonne Statut." });
-  go(PAGE, { ok: `Liaison réussie : la feuille « ${String(r?.sheet ?? "")} » est prête à recevoir les commandes.` });
+  await audit(me.actor, "settings.google_sheet_test", "googleSheet", { ok, problem: r.problem ?? r.error ?? null });
+  if (!ok) go(PAGE, { erreur: sheetTestError(r) });
+  if (r.version !== SHEET_SCRIPT_VERSION) go(PAGE, { ok: "Liaison active, mais avec l'ancien script : recopiez le nouveau (étape 2) pour la colonne Statut." });
+  go(PAGE, { ok: `Liaison réussie : la feuille « ${String(r.sheet ?? "")} » est prête à recevoir les commandes.` });
 }
 
 /** Envoie les commandes jamais arrivées dans la feuille (50 au plus par clic, des plus anciennes aux plus récentes). */

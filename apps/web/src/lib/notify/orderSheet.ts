@@ -2,6 +2,7 @@ import "server-only";
 import { wilayaName } from "@/config/wilayas";
 import { db } from "@/lib/db";
 import { getSetting, type GoogleSheetSettings } from "@/lib/settings";
+import { diagnoseSheetPage, type SheetReply } from "./sheetDiagnosis";
 import { sheetSafe } from "./sheetScript";
 
 /**
@@ -51,25 +52,41 @@ export function orderRow(input: Omit<OrderRow, "wilaya"> & { wilayaCode: string 
   return { ...safe, wilaya: `${wilayaCode} - ${wilayaName(wilayaCode, "fr") ?? ""}` };
 }
 
-/** Envoie un message au script ; renvoie la réponse JSON du script, ou null. */
-export async function postToSheet(cfg: Pick<GoogleSheetSettings, "url" | "secret">, body: object, timeoutMs = 8000): Promise<Record<string, unknown> | null> {
+/**
+ * Envoie un message au script ; renvoie sa réponse JSON, ou un diagnostic
+ * ({ problem }) si Google a renvoyé autre chose.
+ * Google répond à un POST par une redirection (302) vers script.googleusercontent.com,
+ * qu'il faut suivre en GET : on la suit nous-mêmes pour voir où elle mène
+ * (une page de connexion Google = accès mal réglé).
+ */
+export async function postToSheet(cfg: Pick<GoogleSheetSettings, "url" | "secret">, body: object, timeoutMs = 10000): Promise<SheetReply> {
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
-    const res = await fetch(cfg.url, {
+    let url = cfg.url.trim();
+    let res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ secret: cfg.secret, ...body }),
-      signal: AbortSignal.timeout(timeoutMs),
-      redirect: "follow",
+      signal,
+      redirect: "manual",
     });
-    if (!res.ok) return null;
+    for (let hop = 0; hop < 5 && res.status >= 300 && res.status < 400; hop++) {
+      const next = res.headers.get("location");
+      if (!next) break;
+      url = new URL(next, url).toString();
+      res = await fetch(url, { method: "GET", signal, redirect: "manual" });
+    }
     const text = await res.text();
     try {
-      return JSON.parse(text) as Record<string, unknown>;
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === "object") return parsed as SheetReply;
     } catch {
-      return text.includes('"ok":true') ? { ok: true } : null;
+      /* page HTML : diagnostic ci-dessous */
     }
+    if (text.includes('"ok":true')) return { ok: true };
+    return { ok: false, ...diagnoseSheetPage(res.status, url, text) };
   } catch {
-    return null;
+    return { ok: false, problem: "network" };
   }
 }
 

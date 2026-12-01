@@ -91,10 +91,13 @@ export default async function GoogleSheetsPage({ searchParams }: { searchParams:
             <strong>Enregistrez</strong> le script (icône disquette).
           </li>
           <li>
-            <strong>Publiez-le :</strong> <em>Déployer → Nouveau déploiement → Application Web</em>. Exécuter en tant que : <em>Moi</em>. Qui a accès : <em>Tout le monde</em>. Acceptez l&apos;autorisation demandée par Google.
+            <strong>Publiez-le :</strong> <em>Déployer → Nouveau déploiement</em>, roue dentée → <em>Application Web</em>. Exécuter en tant que : <em>Moi</em>. Qui a accès : <em>Tout le monde</em> (pas « Tout le monde avec un compte Google »). Cliquez sur <em>Déployer</em>, puis acceptez l&apos;autorisation : choisissez votre compte, <em>Paramètres avancés</em>, <em>Accéder au projet (non sécurisé)</em>, <em>Autoriser</em>.
           </li>
           <li>
-            <strong>Copiez l&apos;adresse</strong> de l&apos;application Web (elle se termine par <code>/exec</code>), collez-la ci-dessous, puis cliquez sur <em>Enregistrer</em> et <em>Tester la liaison</em>.
+            <strong>Vérifiez l&apos;adresse :</strong> copiez l&apos;adresse de l&apos;application Web (elle se termine par <code>/exec</code>) et ouvrez-la dans une fenêtre de navigation privée. Vous devez lire « Le script DeeKra fonctionne ». Si Google vous demande de vous connecter, l&apos;accès n&apos;est pas « Tout le monde » : refaites l&apos;étape 4.
+          </li>
+          <li>
+            <strong>Collez l&apos;adresse</strong> ci-dessous, cliquez sur <em>Enregistrer</em>, puis sur <em>Tester la liaison</em>. Attention : chaque « Nouveau déploiement » crée une nouvelle adresse. Pour garder la même, passez plutôt par <em>Gérer les déploiements → crayon → Version : Nouvelle version → Déployer</em>.
           </li>
         </ol>
       </section>
