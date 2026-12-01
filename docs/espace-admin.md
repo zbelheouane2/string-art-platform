@@ -36,6 +36,18 @@ Adresse : `/admin` (en français, hors moteurs de recherche).
 
 Toutes les opérations sont notées dans `AuditLog` (acteur `admin` ou `admin:<identifiant>`), visibles dans Réglages → Journal.
 
+## Effacer les données d'un client (loi 18-07)
+
+Quand un client demande la suppression de ses informations, le **propriétaire** (connexion `admin`, pas les comptes nominatifs) ouvre « Effacer les données… » sous le client, dans **Clients** ou dans **Commandes**, et tape `EFFACER` pour confirmer (`src/lib/admin/erasure.ts`).
+
+- Les commandes ne sont pas supprimées, elles sont **anonymisées** : nom, téléphones (client et destinataire), e-mail, commune, note, message cadeau et numéro de colis effacés ; numéro de commande, articles, montants, état et wilaya gardés (comptabilité, statistiques).
+- Toutes les commandes du même numéro de téléphone sont traitées d'un coup. Les commandes non terminées (`CheckoutLead`) du même numéro et les avis laissés sur ces commandes sont supprimés.
+- Refusé tant qu'une de ces commandes est en attente, confirmée ou expédiée : l'annuler, ou attendre qu'elle soit livrée.
+- Le client effacé disparaît de la page Clients ; ses commandes affichent « Données effacées à la demande du client ».
+- Journal : « Données d'un client effacées », avec les seuls numéros de commande.
+- **À faire à la main** : supprimer la ou les lignes dans la Google Sheet, et dans les fichiers Excel déjà téléchargés. Le message de confirmation le rappelle.
+- Les photos des portraits ne sont pas liées aux commandes : elles sont déjà effacées automatiquement après le calcul (`photoDeleteAfter`).
+
 ## Commandes non terminées (`/admin/relances`)
 
 Dès qu'un client tape un numéro de mobile valide sur la page de commande, sa saisie (nom, téléphone, wilaya, commune, panier, langue) est gardée dans `CheckoutLead`, même s'il ne valide pas. Pour un cadeau, c'est l'acheteur qui est gardé.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { OWNER_UID, requireAdmin } from "@/lib/admin/auth";
 import { can } from "@/lib/admin/permissions";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -8,6 +8,8 @@ import { confirmationLink } from "@/lib/admin/orderConfirmation";
 import { trackingLink } from "@/lib/admin/trackingMessage";
 import { setOrderStatusAction, setTrackingAction } from "../actions";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
+import { EraseCustomer } from "../_ui/EraseCustomer";
+import { isErasedAddress } from "@/lib/admin/erasure";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } } },
   });
   const carriers = await db().carrier.findMany();
+  const owner = me.uid === OWNER_UID;
   return (
     <AdminShell title="Commandes" current="/admin/commandes">
       <Flash ok={q.ok} error={q.erreur} />
@@ -131,6 +134,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <br />
                       <a href={`tel:${a.recipient?.phone}`}>{a.recipient?.phone}</a>
                       {a.gift && <span className="a-tag">Cadeau · acheteur {o.customer.fullName} {o.customer.phone}</span>}
+                      {isErasedAddress(a) ? (
+                        <span className="a-tag">Données effacées à la demande du client</span>
+                      ) : (
+                        owner && <EraseCustomer number={o.number} back="commandes" />
+                      )}
                     </td>
                     <td data-label="Livraison">
                       {a.wilaya} - {wilayaName(a.wilaya ?? "", "fr")}, {a.commune}

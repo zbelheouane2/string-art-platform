@@ -1030,3 +1030,34 @@ details.a-card summary {
 .a-table-wrap {
   margin-block-end: 1.25rem;
 }
+
+/* Effacement des données d'un client (propriétaire seulement) : replié, discret. */
+.a-erase {
+  margin-block-start: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.a-erase > summary {
+  cursor: pointer;
+  color: #8a2a1f;
+}
+
+.a-erase-form {
+  display: grid;
+  gap: 0.4rem;
+  margin-block-start: 0.4rem;
+  padding: 0.6rem;
+  max-inline-size: 22rem;
+  background: #fbefec;
+  border: 1px solid #e3b9b1;
+  border-radius: 8px;
+}
+
+.a-erase-form p {
+  margin: 0;
+}
+
+.a-btn-danger {
+  background: #a3261a;
+  color: #fff !important;
+}
