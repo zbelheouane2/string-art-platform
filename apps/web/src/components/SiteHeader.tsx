@@ -23,7 +23,7 @@ const LINKS = [
   { href: { pathname: "/guide/demo" }, key: "guideDemo" },
 ] as const;
 
-/** Menu horizontal (ordinateur), sur une ligne sous le logo, comme une boutique classique. */
+/** Menu horizontal (ordinateur), sur la même ligne que le logo, la langue et le panier. */
 const BAR = [
   { href: { pathname: "/kit" }, key: "kit" },
   { href: { pathname: "/", hash: "comment" }, key: "how" },
@@ -82,21 +82,22 @@ export function SiteHeader() {
         <Link href="/" className="header-logo">
           <Logo />
         </Link>
+        {/* Ordinateur : menu sur la même ligne que le logo, la langue et le panier. */}
+        <nav className="header-nav" aria-label={t("main")}>
+          <ul>
+            {BAR.map((l) => (
+              <li key={l.key}>
+                <Link href={l.href}>{t(l.key)}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <div className="header-end">
           <TextSizeMenu />
           <LanguageMenu />
           <CartButton />
         </div>
       </div>
-      <nav className="header-nav" aria-label={t("main")}>
-        <ul className="wrap">
-          {BAR.map((l) => (
-            <li key={l.key}>
-              <Link href={l.href}>{t(l.key)}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
       {open && (
         <nav ref={drawerRef} id="nav-drawer" className="nav-drawer" aria-label={t("menu")}>
           <ul className="wrap">

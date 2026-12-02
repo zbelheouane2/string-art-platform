@@ -3984,33 +3984,39 @@ h1 em {
   }
 }
 
-/* Menu horizontal sur ordinateur : logo à gauche, menu, langue et panier à droite. */
+/* Menu horizontal sur ordinateur : une seule ligne, logo au début (à gauche, à droite en arabe),
+   menu au milieu, taille du texte, langue et panier à la fin. Le visuel produit apparaît sans défiler. */
 .header-nav {
   display: none;
 }
 
 @media (min-width: 64rem) {
-  /* Deux lignes : logo au centre (langue et panier à droite), puis le menu centré. */
   .header-start {
-    visibility: hidden;
+    display: none;
   }
 
   .header-row {
-    min-block-size: 4rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: clamp(1rem, 2vw, 2.5rem);
+    min-block-size: 4.5rem;
+    padding-block: 0.25rem;
+  }
+
+  .header-row .logo {
+    block-size: 72px;
   }
 
   .header-nav {
     display: block;
-    border-block-start: 1px solid var(--line);
   }
 
   .header-nav ul {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0 2rem;
-    margin: 0 auto;
-    padding-block: 0;
+    gap: 0 clamp(0.9rem, 1.6vw, 2rem);
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
 
@@ -4022,7 +4028,8 @@ h1 em {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     text-decoration: none;
-    padding-block: 0.7rem 0.6rem;
+    white-space: nowrap;
+    padding-block: 0.55rem 0.45rem;
     border-block-end: 2px solid transparent;
   }
 
@@ -4034,6 +4041,18 @@ h1 em {
   .header-nav a:hover,
   .header-nav a:focus-visible {
     border-block-end-color: var(--accent);
+  }
+}
+
+/* Écrans d'ordinateur étroits : menu un peu plus serré pour tenir sur la ligne. */
+@media (min-width: 64rem) and (max-width: 80rem) {
+  .header-nav a {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+  }
+
+  .header-row .logo {
+    block-size: 64px;
   }
 }
 

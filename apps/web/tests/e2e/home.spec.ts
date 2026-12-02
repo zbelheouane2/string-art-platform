@@ -264,6 +264,28 @@ test("« J'ai un code » toujours visible en haut sur téléphone, dans le menu 
   }
 });
 
+for (const locale of ["fr", "en", "ar"] as const) {
+  test(`en-tête ${locale} sur ordinateur : logo, menu et panier sur une seule ligne, visuel du kit sans défiler`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "ordinateur seulement");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(`/${locale}/kit`);
+    const header = page.locator(".site-header");
+    const logo = (await header.locator(".header-logo").boundingBox())!;
+    const nav = (await header.locator(".header-nav").boundingBox())!;
+    const cart = (await header.locator(".header-end").boundingBox())!;
+    // Une seule ligne : le menu est entre le logo et le panier, à la même hauteur.
+    for (const box of [nav, cart]) {
+      expect(box.y).toBeLessThan(logo.y + logo.height);
+      expect(box.y + box.height).toBeGreaterThan(logo.y);
+    }
+    // Logo au début de la ligne : à gauche, à droite en arabe.
+    if (locale === "ar") expect(logo.x).toBeGreaterThan(nav.x + nav.width - 1);
+    else expect(logo.x + logo.width).toBeLessThanOrEqual(nav.x + 1);
+    expect((await header.boundingBox())!.height).toBeLessThan(90);
+    await expect(page.locator(".gallery-main")).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("sur ordinateur, les 5 écrans du générateur tiennent sur une ligne, sans commandes", async ({ page, isMobile }) => {
   test.skip(isMobile, "ordinateur seulement");
   await page.goto("/fr/kit");
