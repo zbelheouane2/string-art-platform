@@ -8,6 +8,8 @@ import { brand } from "@/config/brand";
 import { site } from "@/config/site";
 import { Analytics } from "@/components/Analytics";
 import { CartProvider } from "@/components/Cart";
+import { PromoBadge } from "@/components/PromoBadge";
+import { publicPromo } from "@/lib/promo";
 import { shopCatalog } from "@/lib/shop";
 import { direction, routing } from "@/i18n/routing";
 import "@/styles/globals.css";
@@ -62,7 +64,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const catalog = await shopCatalog();
+  const [catalog, promo] = await Promise.all([shopCatalog(), publicPromo()]);
   const fonts = [dmSerif, dmSans, naskh, alexandria].map((f) => f.variable).join(" ");
   return (
     // data-scroll-behavior : Next coupe le défilement doux pendant un changement de page.
@@ -75,6 +77,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <CartProvider catalog={catalog}>
             {children}
+            {promo && <PromoBadge promo={promo} orderingOpen={catalog?.orderingOpen ?? false} />}
             <Analytics />
           </CartProvider>
         </NextIntlClientProvider>

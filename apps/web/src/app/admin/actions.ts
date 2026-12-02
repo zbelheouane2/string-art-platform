@@ -173,6 +173,7 @@ const promoSchema = z
     maxUses: z.string().optional(),
     maxUsesPerPhone: z.string().optional(),
     note: z.string().trim().max(200).optional(),
+    showBadge: z.string().optional(),
   })
   .refine((p) => p.kind !== "PERCENT" || p.value <= (p.scope === "SHIPPING" ? 100 : 90), { message: "Pourcentage : 90 % au plus sur les articles, 100 % sur la livraison." });
 
@@ -202,9 +203,11 @@ export async function createPromoAction(form: FormData): Promise<void> {
       maxUses: optInt(p.maxUses) || null,
       maxUsesPerPhone: optInt(p.maxUsesPerPhone) || null,
       note: p.note || null,
+      showBadge: p.showBadge === "on",
     },
   });
   await audit(me.actor, "promo.created", p.code);
+  if (p.showBadge === "on") refreshSite();
   go("/admin/promos", { ok: `Code ${p.code} créé.` });
 }
 
@@ -216,7 +219,21 @@ export async function togglePromoAction(form: FormData): Promise<void> {
   if (!p) go("/admin/promos", { erreur: "Code inconnu." });
   await db().promoCode.update({ where: { code: code! }, data: { active: !p!.active } });
   await audit(me.actor, p!.active ? "promo.disabled" : "promo.enabled", code!);
+  if (p!.showBadge) refreshSite();
   go("/admin/promos", { ok: `Code ${code} ${p!.active ? "désactivé" : "activé"}.` });
+}
+
+/** Annonce (ou retire) le code dans le badge jaune du site. */
+export async function toggleBadgePromoAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("promos");
+  const code = normalizePromo(String(form.get("code") ?? ""));
+  if (!code) go("/admin/promos", { erreur: "Code inconnu." });
+  const p = await db().promoCode.findUnique({ where: { code: code! } });
+  if (!p) go("/admin/promos", { erreur: "Code inconnu." });
+  await db().promoCode.update({ where: { code: code! }, data: { showBadge: !p!.showBadge } });
+  await audit(me.actor, p!.showBadge ? "promo.badge.hidden" : "promo.badge.shown", code!);
+  refreshSite();
+  go("/admin/promos", { ok: p!.showBadge ? `Code ${code} retiré du site.` : `Code ${code} annoncé sur le site.` });
 }
 
 /* ---------------- Livraison ---------------- */

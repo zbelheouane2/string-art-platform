@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/db";
-import { createPromoAction, togglePromoAction } from "../actions";
+import { publicPromo } from "@/lib/promo";
+import { createPromoAction, toggleBadgePromoAction, togglePromoAction } from "../actions";
 import { AdminShell, Flash, da, dateFr } from "../AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +14,14 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
   const q = await searchParams;
   const promos = await db().promoCode.findMany({ orderBy: { createdAt: "desc" } });
   const now = new Date();
+  const onSite = (await publicPromo(now))?.code ?? null;
   return (
     <AdminShell
       title="Codes promo et offres"
       current="/admin/promos"
       lead={
         <>
+          Pour qu&apos;un code s&apos;affiche dans le badge jaune du site, cliquez « Afficher sur le site » (un seul badge à la fois : le code le plus récent l&apos;emporte).{" "}
           Offre d&apos;occasion (Aïd, Fête des mères, Yennayer…) : créez un code avec des dates de début et de fin, puis annoncez-le pendant les mêmes dates dans{" "}
           <Link href="/admin/annonce">Annonce → Programmer un message</Link>.
         </>
@@ -75,6 +78,12 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
             Note interne (facultatif, jamais montrée au client)
             <input name="note" className="a-input" maxLength={200} placeholder="Campagne Instagram de novembre" />
           </label>
+          <fieldset className="a-span a-checks">
+            <legend>Badge du site</legend>
+            <label>
+              <input type="checkbox" name="showBadge" /> Annoncer ce code sur le site (badge jaune en bas de page ; compte à rebours les 7 derniers jours s&apos;il a une date de fin)
+            </label>
+          </fieldset>
           <button type="submit" className="a-btn">
             Créer le code
           </button>
@@ -93,6 +102,7 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
                 <th>Conditions</th>
                 <th>Utilisations</th>
                 <th>État</th>
+                <th>Sur le site</th>
               </tr>
             </thead>
             <tbody>
@@ -130,6 +140,16 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
                         </span>
                         <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
                           {p.active ? "Désactiver" : "Activer"}
+                        </button>
+                      </form>
+                    </td>
+                    <td data-label="Sur le site">
+                      <form action={toggleBadgePromoAction} className="a-inline">
+                        <input type="hidden" name="code" value={p.code} />
+                        {p.showBadge && p.code === onSite && <span className="a-pill a-pill-on">Affiché</span>}
+                        {p.showBadge && p.code !== onSite && <span className="a-pill">En attente</span>}
+                        <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
+                          {p.showBadge ? "Retirer du site" : "Afficher sur le site"}
                         </button>
                       </form>
                     </td>

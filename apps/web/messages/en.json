@@ -1275,5 +1275,27 @@
     "accept": "Accept",
     "refuse": "Decline",
     "settings": "Cookies"
+  },
+  "promoBadge": {
+    "title": "Current offer",
+    "percent": "{value}% OFF",
+    "amount": "{amount} OFF",
+    "freeShipping": "Free delivery",
+    "scope": {
+      "ORDER": "on your whole order",
+      "KIT": "on the kit",
+      "SHIPPING": "on delivery"
+    },
+    "useCode": "Enter this code at checkout:",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "minimum": "On orders from {min}.",
+    "endsIn": "Ends in {time}.",
+    "timeShort": "{time} left",
+    "timeDays": "{days}d {hours}h",
+    "timeHours": "{hours}h {minutes}m",
+    "cta": "Shop now",
+    "open": "See the offer: {offer}",
+    "close": "Hide the offer"
   }
 }

@@ -45,6 +45,8 @@ interface Props {
   optionsDefault?: string[];
   /** Engagements (délai, paiement, échange, WhatsApp) rappelés juste avant le bouton. */
   trust?: ReactNode;
+  /** Code venu du badge promo du site (« J'en profite ») : appliqué à l'ouverture. */
+  promoDefault?: string;
 }
 
 function Field({
@@ -107,6 +109,7 @@ export function OrderForm({
   accessories = [],
   optionsDefault = [],
   trust,
+  promoDefault,
 }: Props) {
   const t = useTranslations("order");
   const locale = useLocale();
@@ -233,7 +236,7 @@ export function OrderForm({
   }, []);
 
   // Code promo : vérifié par le serveur pour l'affichage, revérifié à la commande.
-  const [promoInput, setPromoInput] = useState(v.promo ?? "");
+  const [promoInput, setPromoInput] = useState(v.promo ?? promoDefault ?? "");
   const [promo, setPromo] = useState<PromoRule | null>(null);
   const [promoError, setPromoError] = useState<string | null>(
     state.fieldErrors.promo ??
@@ -251,6 +254,11 @@ export function OrderForm({
         setPromoError(r.error);
       }
     });
+  // Arrivée depuis le badge promo : le code est vérifié puis appliqué sans action du client.
+  useEffect(() => {
+    if (promoDefault && !v.promo) applyPromo(promoDefault);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promoDefault]);
   const basket = { kitMinor: items, itemsMinor: subtotal, feeMinor: fee };
   const discount = promo ? promoDiscount(promo, basket, price.currency) : 0;
   const minimumMissing = promo !== null && !promoMinimumMet(promo, basket);
