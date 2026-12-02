@@ -10,7 +10,8 @@ const DESKTOP = "(min-width: 60rem)";
 /**
  * Barre d'achat fixée en bas de l'écran.
  *
- * - Téléphone : apparaît dès que l'élément `watchId` (boutons du haut) n'est plus visible.
+ * - Téléphone : apparaît quand le client a défilé au-delà de l'élément `watchId` (boutons du haut),
+ *   jamais à l'arrivée sur la page (audit d'affichage : la barre doublait le bouton et cachait le titre).
  * - Ordinateur : apparaît seulement quand le client a défilé au-delà d'un bouton d'achat
  *   (éléments marqués `data-buy-anchor` : « Offrir le kit », « Ajouter au panier »…)
  *   et se cache dès qu'un de ces boutons est de nouveau visible, pour ne jamais doubler le bouton.
@@ -32,7 +33,7 @@ export function StickyBar({ watchId, price, orderingOpen = false }: { watchId: s
         setVisible(seen.length > 0 && seen.every((s) => !s.inView) && seen.some((s) => s.passed));
       } else {
         const s = watched ? state.get(watched) : undefined;
-        setVisible(s ? !s.inView : false);
+        setVisible(s ? !s.inView && s.passed : false);
       }
     };
 

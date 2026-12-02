@@ -302,13 +302,18 @@ test("premier écran : visuel, titre, prix et bouton visibles sans défiler", as
   await expect(page.locator(".hero-price strong")).toHaveText("4 900 DA");
   await expect(page.locator("#hero-title")).toBeInViewport({ ratio: 1 });
   if (isMobile) {
-    // Téléphone : le visuel animé d'abord, puis le titre ; prix et bouton dans la barre du bas.
+    // Téléphone : le visuel animé d'abord (réduit), puis titre, prix et bouton dans le premier écran.
+    // La barre du bas n'apparaît pas à l'arrivée (audit d'affichage) : elle doublerait le bouton.
     const media = (await page.locator(".hero-media").boundingBox())!;
     const title = (await page.locator("#hero-title").boundingBox())!;
     expect(media.y).toBeLessThan(title.y);
+    await expect(page.locator(".hero-price")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "Offrir le kit" }).first()).toBeInViewport({ ratio: 1 });
     const bar = page.locator(".sticky-bar");
+    await expect(bar).toHaveAttribute("data-visible", "false");
+    // Après le bouton du haut : la barre prend le relais.
+    await page.evaluate(() => window.scrollTo(0, document.getElementById("hero-actions")!.getBoundingClientRect().bottom + window.scrollY + 200));
     await expect(bar).toHaveAttribute("data-visible", "true");
-    await expect(bar.getByText("4 900 DA")).toBeInViewport();
     await expect(bar.getByRole("link", { name: "Commander" })).toBeInViewport();
   } else {
     await expect(page.locator(".hero-price")).toBeInViewport();

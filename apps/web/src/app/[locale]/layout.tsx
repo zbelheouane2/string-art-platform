@@ -76,8 +76,8 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" + TEXT_SIZE_BOOT }} />
         <NextIntlClientProvider>
           <CartProvider catalog={catalog}>
-            {children}
             {promo && <PromoBadge promo={promo} orderingOpen={catalog?.orderingOpen ?? false} />}
+            {children}
             <Analytics />
           </CartProvider>
         </NextIntlClientProvider>

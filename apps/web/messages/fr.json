@@ -1292,11 +1292,11 @@
     "copied": "Copié !",
     "minimum": "Dès {min} d'achat.",
     "endsIn": "Se termine dans {time}.",
+    "seeCode": "Voir le code",
     "timeShort": "encore {time}",
     "timeDays": "{days} j {hours} h",
     "timeHours": "{hours} h {minutes} min",
     "cta": "J'en profite",
-    "open": "Voir l'offre : {offer}",
     "close": "Masquer l'offre"
   }
 }

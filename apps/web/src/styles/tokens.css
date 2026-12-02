@@ -66,8 +66,8 @@
   --motion-base: 300ms;
   --motion-ease: ease-in-out;
   --layout-max: 90rem;
-  --layout-header: 77px;
-  --control-height: 3.5rem;
+  --layout-header: 60px;
+  --control-height: 3rem;
   --control-pad-x: 1.875rem;
   --border-outline: 1.5px;
 }

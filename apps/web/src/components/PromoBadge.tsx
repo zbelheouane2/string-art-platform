@@ -11,8 +11,6 @@ import type { PublicPromo } from "@/lib/promo";
 const DISMISS_KEY = "deekra-promo-dismissed";
 /** Pages où le badge gênerait (guide de montage plein écran, activation, confirmation). */
 const HIDDEN_ON = ["/guide", "/activer", "/commande/"];
-/** Éléments fixés en bas de l'écran au-dessus desquels le badge se place. */
-const BOTTOM_BARS = ".sticky-bar, .consent";
 
 function readDismissed(): string | null {
   try {
@@ -22,41 +20,25 @@ function readDismissed(): string | null {
   }
 }
 
-/** Hauteur occupée en bas de l'écran par la barre d'achat ou le bandeau de consentement. */
-function bottomLift(): number {
-  let lift = 0;
-  document.querySelectorAll<HTMLElement>(BOTTOM_BARS).forEach((el) => {
-    if (getComputedStyle(el).display === "none") return;
-    // La barre d'achat glisse hors de l'écran quand elle est masquée : on lit son état, pas sa position animée.
-    if (el.classList.contains("sticky-bar") && el.dataset.visible !== "true") return;
-    const r = el.getBoundingClientRect();
-    if (el.classList.contains("sticky-bar")) lift = Math.max(lift, r.height);
-    else if (r.top < window.innerHeight) lift = Math.max(lift, window.innerHeight - r.top);
-  });
-  return Math.round(lift);
-}
-
 /**
- * Badge jaune en bas à gauche (à droite en arabe) : annonce le code promo coché
- * « Afficher sur le site » dans l'admin. Un clic ouvre le détail (code à copier,
- * conditions, compte à rebours les derniers jours) ; la croix le masque pour de bon.
+ * Fine bande jaune en haut de page : annonce le code promo coché « Afficher sur le site »
+ * dans l'admin. Dans le flux de la page (elle part avec le défilement et ne recouvre
+ * jamais le contenu). Un clic ouvre le détail (code à copier, conditions, compte à
+ * rebours) ; la croix la masque pour de bon.
  */
 export function PromoBadge({ promo, orderingOpen }: { promo: PublicPromo; orderingOpen: boolean }) {
   const t = useTranslations("promoBadge");
   const locale = useLocale();
   const pathname = usePathname();
-  const [shown, setShown] = useState(false);
+  // Affichée dès le rendu serveur (pas de saut de mise en page) ; masquée au chargement si déjà refermée.
+  const [shown, setShown] = useState(true);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [lift, setLift] = useState(0);
   const [now, setNow] = useState<Date | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Apparition après un court délai (pas d'agression à l'ouverture de la page), sauf si déjà refermé.
   useEffect(() => {
-    if (readDismissed() === promo.code) return;
-    const id = window.setTimeout(() => setShown(true), 1200);
-    return () => window.clearTimeout(id);
+    if (readDismissed() === promo.code) setShown(false);
   }, [promo.code]);
 
   // Compte à rebours : rafraîchi chaque minute.
@@ -65,25 +47,6 @@ export function PromoBadge({ promo, orderingOpen }: { promo: PublicPromo; orderi
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
-
-  // Se place au-dessus de la barre d'achat ou du bandeau de consentement quand ils sont visibles.
-  useEffect(() => {
-    if (!shown) return;
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setLift(bottomLift()));
-    };
-    update();
-    const mo = new MutationObserver(update);
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-visible", "class", "style"] });
-    window.addEventListener("resize", update);
-    return () => {
-      cancelAnimationFrame(frame);
-      mo.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, [shown, pathname]);
 
   // Échap ou clic ailleurs : le détail se referme.
   useEffect(() => {
@@ -140,7 +103,7 @@ export function PromoBadge({ promo, orderingOpen }: { promo: PublicPromo; orderi
     : null;
 
   return (
-    <div ref={rootRef} className="promo-badge" style={{ "--promo-lift": `${lift}px` } as React.CSSProperties} data-open={open}>
+    <div ref={rootRef} className="promo-badge" data-open={open}>
       {open && (
         <div className="promo-panel" role="dialog" aria-labelledby="promo-panel-title">
           <p className="promo-panel-eyebrow">{t("title")}</p>
@@ -167,9 +130,11 @@ export function PromoBadge({ promo, orderingOpen }: { promo: PublicPromo; orderi
         </div>
       )}
       <div className="promo-chip">
-        <button type="button" className="promo-open" aria-expanded={open} aria-label={t("open", { offer: headline })} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="promo-open" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <span className="promo-headline">{headline}</span>
+          {scope && <span className="promo-scope">{scope}</span>}
           {time && <span className="promo-time">{t("timeShort", { time })}</span>}
+          <span className="promo-more">{t("seeCode")}</span>
         </button>
         <button type="button" className="promo-close" aria-label={t("close")} onClick={dismiss}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
