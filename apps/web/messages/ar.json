@@ -1276,5 +1276,27 @@
     "accept": "أوافق",
     "refuse": "أرفض",
     "settings": "ملفات تعريف الارتباط"
+  },
+  "promoBadge": {
+    "title": "عرض حالي",
+    "percent": "خصم {value}%",
+    "amount": "خصم {amount}",
+    "freeShipping": "توصيل مجاني",
+    "scope": {
+      "ORDER": "على كامل الطلب",
+      "KIT": "على الطقم",
+      "SHIPPING": "على التوصيل"
+    },
+    "useCode": "أدخل هذا الرمز عند الطلب:",
+    "copy": "نسخ",
+    "copied": "تم النسخ!",
+    "minimum": "ابتداءً من {min} من المشتريات.",
+    "endsIn": "ينتهي خلال {time}.",
+    "timeShort": "باقي {time}",
+    "timeDays": "{days} يوم و{hours} ساعة",
+    "timeHours": "{hours} ساعة و{minutes} دقيقة",
+    "cta": "اطلب الآن",
+    "open": "عرض التفاصيل: {offer}",
+    "close": "إخفاء العرض"
   }
 }

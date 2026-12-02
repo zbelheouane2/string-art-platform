@@ -48,3 +48,31 @@ export function promoDiscount(rule: PromoRule, basket: PromoBasket, currency: st
   if (rule.currency && rule.currency !== currency) return 0;
   return Math.min(base, Math.max(0, rule.value));
 }
+
+/* ---------------- Badge promo du site ---------------- */
+
+/** Ce qu'annonce le badge : pourcentage, montant, ou livraison offerte (100 % sur la livraison). */
+export type PromoHeadline =
+  | { type: "percent"; value: number }
+  | { type: "amount"; amountMinor: number; currency: string }
+  | { type: "freeShipping" };
+
+export function promoHeadline(rule: Pick<PromoRule, "kind" | "scope" | "value" | "currency">): PromoHeadline {
+  if (rule.kind === "PERCENT") {
+    if (rule.scope === "SHIPPING" && rule.value >= 100) return { type: "freeShipping" };
+    return { type: "percent", value: rule.value };
+  }
+  return { type: "amount", amountMinor: rule.value, currency: rule.currency ?? "DZD" };
+}
+
+/** Le compte à rebours n'apparaît que dans les derniers jours de l'offre (sinon il ne presse personne). */
+export const COUNTDOWN_DAYS = 7;
+
+/** Temps restant avant la fin de l'offre, ou null si la fin est lointaine, absente ou passée. */
+export function promoTimeLeft(endsAt: Date | string | null, now: Date = new Date()): { days: number; hours: number; minutes: number } | null {
+  if (!endsAt) return null;
+  const ms = new Date(endsAt).getTime() - now.getTime();
+  if (!(ms > 0) || ms > COUNTDOWN_DAYS * 86_400_000) return null;
+  const totalMinutes = Math.ceil(ms / 60_000);
+  return { days: Math.floor(totalMinutes / 1440), hours: Math.floor((totalMinutes % 1440) / 60), minutes: totalMinutes % 60 };
+}

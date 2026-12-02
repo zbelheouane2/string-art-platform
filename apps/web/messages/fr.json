@@ -1276,5 +1276,27 @@
     "accept": "Accepter",
     "refuse": "Refuser",
     "settings": "Cookies"
+  },
+  "promoBadge": {
+    "title": "Offre en cours",
+    "percent": "-{value} %",
+    "amount": "-{amount}",
+    "freeShipping": "Livraison offerte",
+    "scope": {
+      "ORDER": "sur toute la commande",
+      "KIT": "sur le kit",
+      "SHIPPING": "sur la livraison"
+    },
+    "useCode": "Saisissez ce code au moment de commander :",
+    "copy": "Copier",
+    "copied": "Copié !",
+    "minimum": "Dès {min} d'achat.",
+    "endsIn": "Se termine dans {time}.",
+    "timeShort": "encore {time}",
+    "timeDays": "{days} j {hours} h",
+    "timeHours": "{hours} h {minutes} min",
+    "cta": "J'en profite",
+    "open": "Voir l'offre : {offer}",
+    "close": "Masquer l'offre"
   }
 }

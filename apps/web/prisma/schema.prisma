@@ -301,6 +301,8 @@ model PromoCode {
   note        String?
   currency    String?   @db.Char(3)
   active      Boolean   @default(true)
+  /// Annoncé sur le site (badge jaune en bas de page) tant que le code est valable.
+  showBadge   Boolean   @default(false)
   startsAt    DateTime?
   endsAt      DateTime?
   /// Nombre maximal d'utilisations (null : illimité).

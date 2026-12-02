@@ -64,3 +64,13 @@ Dès qu'un client tape un numéro de mobile valide sur la page de commande, sa s
 - Livraison → société → « Page de suivi des colis » : adresse https de la page de suivi du transporteur, avec `{code}` à la place du numéro de colis.
 - Commandes : un champ « N° de colis » sur les commandes confirmées et expédiées. Une commande expédiée affiche « Envoyer le suivi sur WhatsApp » (wa.me, gratuit) : numéro de commande, société, numéro de colis et lien de suivi, dans la langue du client (`src/lib/admin/trackingMessage.ts`). Pour un cadeau, le message va à l'acheteur.
 - La recherche des commandes trouve aussi un numéro de colis.
+
+## Badge promo du site (`/admin/promos`)
+
+Un code coché « Afficher sur le site » est annoncé par un badge jaune en bas de page (à gauche ; à droite en arabe), tant qu'il est actif, dans ses dates et sous son plafond d'utilisations. Un seul badge à la fois : le code annoncé le plus récent l'emporte (colonne « Sur le site » : « Affiché » ou « En attente »).
+
+- Le badge montre la remise (« -10 % », « 10% OFF », « خصم 10% »), et un compte à rebours les 7 derniers jours si le code a une date de fin.
+- Un clic ouvre le détail : code à copier, minimum d'achat, bouton « J'en profite » qui ouvre la commande avec le code déjà appliqué (`/commander?promo=CODE`, revérifié par le serveur).
+- La croix le masque pour ce visiteur (mémorisé dans son navigateur) ; un nouveau code réapparaît.
+- Il se place au-dessus de la barre d'achat et du bandeau de consentement, et n'apparaît pas dans le guide de montage, l'activation et la confirmation de commande.
+- Jamais affichés au client : la note interne et les compteurs d'utilisation.

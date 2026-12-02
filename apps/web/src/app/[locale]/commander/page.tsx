@@ -7,6 +7,7 @@ import { commerce } from "@/config/commerce";
 import { kitOffer } from "@/config/catalog";
 import { checkoutOptions } from "@/lib/orders";
 import { OrderForm } from "./OrderForm";
+import { normalizePromo } from "@/lib/promoRules";
 import { TrackCheckout } from "@/components/Analytics";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ cadeau?: string; options?: string }>;
+  searchParams: Promise<{ cadeau?: string; options?: string; promo?: string }>;
 }) {
   const { locale } = await params;
   const query = await searchParams;
@@ -49,6 +50,7 @@ export default async function OrderPage({
           giftDefault={gift}
           accessories={options.accessories}
           trust={<Reassurance />}
+          promoDefault={normalizePromo(String(query.promo ?? "")) ?? undefined}
           optionsDefault={(query.options ?? "").split(",").filter((s) => options.accessories.some((a) => a.slug === s))}
         />
       ) : (

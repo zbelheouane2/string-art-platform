@@ -1,6 +1,7 @@
 # Historique
 
 ## 2026-12-02
+- **Badge promo jaune** (demande du propriétaire, comme celui de Let's String) : Admin → Codes promo : case et bouton « Afficher sur le site ». Le code annoncé apparaît dans un badge jaune en bas de page (FR/EN/AR, à droite en arabe), avec le code à copier, un compte à rebours les 7 derniers jours et « J'en profite » qui applique le code à la commande. La croix le masque pour le visiteur. Migration `20261202080000_promo_badge` (colonne `showBadge`, faux par défaut : aucun code existant n'est annoncé sans action). Tests : `promoBadge.test.ts`, `promo-badge.spec.ts`.
 - **En-tête plus compact sur ordinateur** (demande du propriétaire, le visuel du kit commençait trop bas) : à partir de 1024 px, une seule ligne avec le logo au début (à gauche, à droite en arabe), le menu au milieu, puis taille du texte, langue et panier. L'en-tête passe d'environ 144 px à 73–81 px de haut ; sur un écran 1280 × 720 la photo du kit est visible en entier sans défiler. Entre 1024 et 1280 px, menu un peu plus serré ; avec un texte agrandi, le menu passe sur deux lignes sans déborder. Téléphone et tablette inchangés. Test : `home.spec.ts` (FR/EN/AR).
 
 ## 2026-12-01
