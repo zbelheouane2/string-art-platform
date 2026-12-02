@@ -337,3 +337,38 @@ for (const locale of ["fr", "ar"] as const) {
     }
   });
 }
+
+for (const [locale, cta] of [
+  ["fr", "Acheter maintenant"],
+  ["en", "Buy now"],
+  ["ar", "اشترِ الآن"],
+] as const) {
+  test(`ordinateur ${locale} : la barre « acheter » n'apparaît qu'après le bouton d'achat et disparaît quand il revient`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "ordinateur seulement");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const bar = page.locator(".sticky-bar");
+
+    // Accueil : bouton du haut visible -> pas de barre ; dépassé -> barre ; section d'achat -> cachée.
+    await page.goto(`/${locale}`);
+    await expect(page.locator("#hero-actions")).toBeInViewport();
+    await expect(bar).toHaveAttribute("data-visible", "false");
+    await page.evaluate(() => window.scrollTo(0, document.getElementById("hero-actions")!.getBoundingClientRect().bottom + window.scrollY + 200));
+    await expect(bar).toHaveAttribute("data-visible", "true");
+    await expect(bar.getByRole("link", { name: cta })).toBeInViewport();
+    await page.locator("[data-add-to-cart]").scrollIntoViewIfNeeded();
+    await expect(bar).toHaveAttribute("data-visible", "false");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toHaveAttribute("data-visible", "false");
+
+    // Page kit : cachée tant que « Ajouter au panier » est à l'écran, visible une fois dépassé.
+    await page.goto(`/${locale}/kit`);
+    const add = page.locator("[data-add-to-cart]");
+    await add.scrollIntoViewIfNeeded();
+    await expect(bar).toHaveAttribute("data-visible", "false");
+    await page.locator("#kit-what-title").scrollIntoViewIfNeeded();
+    await expect(add).not.toBeInViewport();
+    await expect(bar).toHaveAttribute("data-visible", "true");
+    await bar.getByRole("link", { name: cta }).click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/commander`));
+  });
+}

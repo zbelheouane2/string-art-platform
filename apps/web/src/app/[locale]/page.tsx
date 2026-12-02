@@ -101,7 +101,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 <strong>{price ?? t("shop.priceSoon")}</strong>
                 <span>{t("hero.priceNote")}</span>
               </p>
-              <div className="hero-actions" id="hero-actions">
+              <div className="hero-actions" id="hero-actions" data-buy-anchor>
                 <a className="btn btn-primary btn-lg" href="#acheter">
                   {t("hero.cta")}
                 </a>
