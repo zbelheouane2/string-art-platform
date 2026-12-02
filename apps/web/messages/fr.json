@@ -299,6 +299,7 @@
   "sticky": {
     "name": "Kit portrait 50 × 50 cm",
     "cta": "Commander",
+    "ctaDesktop": "Acheter maintenant",
     "ctaSoon": "Découvrir"
   },
   "footer": {

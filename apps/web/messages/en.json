@@ -299,6 +299,7 @@
   "sticky": {
     "name": "Portrait kit 50 × 50 cm",
     "cta": "Order now",
+    "ctaDesktop": "Buy now",
     "ctaSoon": "Discover"
   },
   "footer": {
