@@ -92,7 +92,7 @@ export async function ProductSection({
           {price && orderingOpen ? (
             <KitBuyBox accessories={accessories} />
           ) : (
-            <button type="button" className="btn btn-primary btn-lg btn-block" disabled>
+            <button type="button" className="btn btn-primary btn-lg btn-block" disabled data-buy-anchor>
               {t("ctaSoon")}
             </button>
           )}

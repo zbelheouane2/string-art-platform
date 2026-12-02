@@ -19,6 +19,7 @@ export function KitBuyBox({ accessories }: { accessories: readonly Accessory[] }
         type="button"
         className="btn btn-primary btn-lg btn-block"
         data-add-to-cart
+        data-buy-anchor
         onClick={() => {
           add({ [kit]: 1, ...Object.fromEntries(selected.map((s) => [s, 1])) });
           setSelected([]);
