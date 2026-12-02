@@ -26,12 +26,14 @@ test.describe.serial("badge promo du site", () => {
     await page.getByRole("button", { name: "Créer le code" }).click();
     await expect(page.locator("tr", { hasText: code })).toContainText("Affiché");
 
-    // Bureau, français : badge en bas à gauche, détail avec le code.
+    // Bureau, français : fine bande en haut de page (dans le flux), détail avec le code.
     await page.goto("/fr");
     const open = page.locator(".promo-open");
     await expect(open).toContainText("-15 %");
-    const box = (await page.locator(".promo-chip").boundingBox())!;
-    expect(box.x).toBeLessThan(40);
+    const ribbon = (await page.locator(".promo-badge").boundingBox())!;
+    expect(ribbon.y).toBeLessThan(1);
+    expect(ribbon.height).toBeLessThan(48);
+    expect(await page.locator(".promo-badge").evaluate((e) => getComputedStyle(e).position)).not.toBe("fixed");
     await open.click();
     await expect(page.locator(".promo-code")).toHaveText(code);
     await page.waitForTimeout(400); // fin de l'animation d'ouverture (contraste mesuré sur l'état final)
@@ -46,20 +48,16 @@ test.describe.serial("badge promo du site", () => {
     await expect(page).toHaveURL(new RegExp(`/fr/commander\\?promo=${code}`));
     await expect(page.locator(".promo-applied")).toContainText(code);
 
-    // Arabe sur téléphone : à droite, au-dessus de la barre d'achat.
+    // Arabe sur téléphone : en haut de page, puis elle part avec le défilement (ne recouvre jamais le contenu).
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const m = await phone.newPage();
     await m.goto("/ar");
     await expect(m.locator(".promo-open")).toContainText("خصم 15%");
+    expect((await m.locator(".promo-badge").boundingBox())!.y).toBeLessThan(1);
     await m.mouse.wheel(0, 1500);
     await expect(m.locator(".sticky-bar")).toHaveAttribute("data-visible", "true");
-    await expect
-      .poll(async () => {
-        const chip = (await m.locator(".promo-chip").boundingBox())!;
-        const bar = (await m.locator(".sticky-bar").boundingBox())!;
-        return chip.y + chip.height <= bar.y && chip.x + chip.width > 300;
-      })
-      .toBe(true);
+    await expect(m.locator(".promo-badge")).not.toBeInViewport();
+    await m.evaluate(() => window.scrollTo(0, 0));
     // Croix : le badge ne revient pas, même après rechargement.
     await m.locator(".promo-close").click();
     await expect(m.locator(".promo-chip")).toHaveCount(0);

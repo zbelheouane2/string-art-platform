@@ -38,6 +38,30 @@ const BAR = [
 export function SiteHeader() {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
+  // Audit d'affichage : l'en-tête se range quand on descend et revient dès qu'on remonte,
+  // pour laisser l'écran au contenu. Toujours visible en haut de page.
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const delta = y - last;
+        if (y < 120) setHidden(false);
+        else if (delta > 6) setHidden(true);
+        else if (delta < -6) setHidden(false);
+        if (Math.abs(delta) > 6 || y < 120) last = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   // Le menu tient dans l'écran (même texte agrandi) et défile à l'intérieur.
   const drawerRef = useRef<HTMLElement>(null);
@@ -60,7 +84,7 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-hidden={hidden && !open} onFocusCapture={() => setHidden(false)}>
       <div className="wrap header-row">
         <div className="header-start">
           <button

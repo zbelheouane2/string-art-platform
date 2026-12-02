@@ -1292,11 +1292,11 @@
     "copied": "تم النسخ!",
     "minimum": "ابتداءً من {min} من المشتريات.",
     "endsIn": "ينتهي خلال {time}.",
+    "seeCode": "اعرض الرمز",
     "timeShort": "باقي {time}",
     "timeDays": "{days} يوم و{hours} ساعة",
     "timeHours": "{hours} ساعة و{minutes} دقيقة",
     "cta": "اطلب الآن",
-    "open": "عرض التفاصيل: {offer}",
     "close": "إخفاء العرض"
   }
 }
