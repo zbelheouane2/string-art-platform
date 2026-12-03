@@ -235,6 +235,22 @@ def gcode_drill(layout: FabricationLayout, p: CncParams) -> str:
     return "\n".join(g) + "\n"
 
 
+def gcode_mark(layout: FabricationLayout, p: CncParams, depth: float = 1.5) -> str:
+    """Marquage seul : un petit cône à la position de chaque clou (pointe en V ou foret).
+
+    Sert à repérer les clous sur une planche d'essai, pour les planter ou les percer à la main.
+    """
+    g = _header("MARQUAGE des 240 positions de clous", "fraise a graver en V 60 ou 90 degres", p.engrave_rpm, p)
+    for label, x, y in layout.holes:
+        g.append(f"( {label} )")
+        g.append(f"G0 X{x:.3f} Y{y:.3f}")
+        g.append(f"G0 Z{p.hop_z_mm:.3f}")
+        g.append(f"G1 Z{-depth:.3f} F{p.engrave_plunge:.0f}")
+        g.append(f"G0 Z{p.hop_z_mm:.3f}")
+    g += _footer(p)
+    return "\n".join(g) + "\n"
+
+
 def gcode_engrave(layout: FabricationLayout, p: CncParams) -> str:
     g = _header("GRAVURE reperes (optionnelle)", "fraise a graver en V 60 degres", p.engrave_rpm, p)
     for pts in layout.engraving:
@@ -354,6 +370,7 @@ def write_all(out_dir: Path, geo: BoardGeometry | None = None, p: CncParams | No
     files = {
         "dxf": out_dir / "planche-50x50-cnc.dxf",
         "svg": out_dir / "planche-50x50-cnc.svg",
+        "mark": out_dir / "0-marquage-240-clous.nc",
         "drill": out_dir / "1-percage-240-clous.nc",
         "engrave": out_dir / "2-gravure-reperes-optionnelle.nc",
         "cut": out_dir / "3-decoupe-contour.nc",
@@ -361,6 +378,7 @@ def write_all(out_dir: Path, geo: BoardGeometry | None = None, p: CncParams | No
     }
     write_dxf(layout, p, files["dxf"])
     write_svg(layout, p, files["svg"])
+    files["mark"].write_text(gcode_mark(layout, p), encoding="ascii")
     files["drill"].write_text(gcode_drill(layout, p), encoding="ascii")
     files["engrave"].write_text(gcode_engrave(layout, p), encoding="ascii")
     files["cut"].write_text(gcode_cut(layout, p), encoding="ascii")

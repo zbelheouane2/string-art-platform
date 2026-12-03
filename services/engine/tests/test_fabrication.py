@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from stringart.fabrication import CncParams, build_layout, gcode_cut, gcode_drill, write_all
+from stringart.fabrication import CncParams, build_layout, gcode_cut, gcode_drill, gcode_mark, write_all
 from stringart.geometry import BoardGeometry
 
 
@@ -53,3 +53,10 @@ def test_write_all(tmp_path, geo):
     dxf = files["dxf"].read_text()
     assert dxf.count("\nCIRCLE\n") == 240
     assert files["svg"].read_text().count("<circle") == 240
+
+
+def test_mark_gcode_marks_every_nail_shallow(geo):
+    p = CncParams()
+    code = gcode_mark(build_layout(geo, p), p)
+    assert code.count("Z-1.500") == 240
+    assert min(_z_values(code)) == pytest.approx(-1.5)
