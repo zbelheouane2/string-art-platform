@@ -561,8 +561,11 @@ export function OrderForm({
               />
             </Field>
           )}
-          {(!wilaya || notServed || fee === null) && (
-          <p className={notServed ? "field-error" : "field-help"} aria-live="polite">
+          {/* Frais connus : déjà affichés sur la carte du transporteur et dans le total ; la phrase reste lue par les lecteurs d'écran. */}
+          <p
+            className={notServed ? "field-error" : wilaya && fee !== null ? "visually-hidden" : "field-help"}
+            aria-live="polite"
+          >
             {!wilaya
               ? t("feePickWilaya")
               : notServed
@@ -571,7 +574,6 @@ export function OrderForm({
                   ? t("deliveryFees")
                   : t("feeKnown", { fee: money(fee) })}
           </p>
-          )}
           <details
             className="form-more"
             open={Boolean(v.note || state.fieldErrors.note)}

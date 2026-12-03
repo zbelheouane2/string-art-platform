@@ -5846,7 +5846,9 @@ h1 em {
   }
 }
 
-/* ===== MAQUETTE page de commande, version compacte (prototype, non validé) ===== */
+/* ===== Page de commande, version compacte (validée le 2026-12-03) =====
+   Coordonnées + livraison dans une seule carte, transporteurs avec logo lisible,
+   bouton Valider juste après la livraison, garanties sous le bouton. */
 .order-form { gap:.75rem; }
 .order-form .gift-toggle { padding:.5rem .8rem; }
 .order-form .gift-toggle small { font-size:var(--text-xs); }
@@ -5860,7 +5862,7 @@ h1 em {
 .carrier-pick { margin-block-end:.6rem; }
 .carrier-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; margin-block-end:.5rem; }
 .carrier-row .choice.carrier-choice { position:relative; align-items:center; padding:.5rem .6rem; gap:.5rem; }
-.carrier-row .choice.carrier-choice > input { position:absolute; opacity:0; pointer-events:none; }
+.carrier-row .choice.carrier-choice > input { position:absolute; inset:0; inline-size:100%; block-size:100%; margin:0; opacity:0; cursor:pointer; z-index:1; }
 .carrier-row .choice.carrier-choice:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
 .carrier-row .carrier-body { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:.7rem; row-gap:0; align-items:center; inline-size:100%; }
 .carrier-row .carrier-logo { grid-row:1 / span 2; display:flex; align-items:center; justify-content:center; block-size:2.75rem; inline-size:auto; }
@@ -5897,3 +5899,4 @@ h1 em {
   .kind-row .choice strong { font-size:var(--text-xs); }
   .form-card-one .field-label { font-size:var(--text-xs); }
 }
+[dir="rtl"] .submit-cta svg { transform:scaleX(-1); }
