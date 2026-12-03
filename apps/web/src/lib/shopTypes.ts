@@ -18,6 +18,11 @@ export interface ShopCatalog {
   maxQuantity: number;
   orderingOpen: boolean;
   provisional: boolean;
+  /**
+   * Livraison du marché, pour Google : pays livré et frais les plus élevés
+   * de la grille saisie dans l'admin (« jusqu'à X »). Absent si la base ne répond pas.
+   */
+  shipping?: { country: string; maxFeeMinor: number; currency: string };
 }
 
 /** Contenu du panier : slug → quantité (le kit et chaque option). */

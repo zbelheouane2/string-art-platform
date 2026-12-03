@@ -1,5 +1,8 @@
 # Historique
 
+## 2026-12-03
+- **Livraison et retours dans la fiche produit Google** (avertissements de la Search Console : « shippingDetails » et « hasMerchantReturnPolicy » manquants dans « offers »). L'offre schema.org du kit indique désormais la livraison en Algérie (pays du marché), des frais « jusqu'à » la wilaya la plus chère de la grille saisie dans l'admin (Livraison), le délai de `policies.deliveryDays`, et la politique de la page Retours et échanges : retour sans frais sous `policies.reportDays` jours. Rien n'est ajouté si la base ne répond pas. Tests : `seo.test.ts`, `seo.spec.ts`.
+
 ## 2026-12-02
 - **Affichage plus aéré** (audit d'affichage demandé par le propriétaire : éléments trop grands, barres qui cachent le contenu). Captures avant/après jointes à la PR.
   - Téléphone : la barre « Commander » n'apparaît plus à l'arrivée, seulement après le bouton du haut (comme sur ordinateur). Planche d'accueil plus petite, et titre, prix et boutons avant la description : tout tient dans le premier écran d'un iPhone. Les barres fixes passent de 35 % à 9 % de l'écran au premier affichage.
