@@ -22,7 +22,11 @@ async function loadShopCatalog(): Promise<ShopCatalog | null> {
     const o = await checkoutOptions();
     if (o) {
       const kit: ShopItem = { slug: o.product.slug, kind: "kit", names: { ...KIT_NAMES, ...(o.product.names as Partial<ShopItem["names"]>) }, price: o.price, thumb: KIT_THUMB };
-      return { ...base, orderingOpen: base.orderingOpen && !o.soldOut, kit, accessories: o.accessories.map((a) => ({ slug: a.slug, kind: "accessory", names: a.names, price: a.price, thumb: optionThumb(a.icon), icon: a.icon })) };
+      const fees = Object.values(o.rates).flatMap((grid) => Object.values(grid));
+      // Mode sans grille saisie : la commande compte `missingRateFeeMinor` (voir shipping/fee.ts).
+      if (o.delivery.some((m) => Object.keys(o.rates[m] ?? {}).length === 0)) fees.push(commerce.missingRateFeeMinor);
+      const shipping = { country: commerce.defaultMarket, maxFeeMinor: Math.max(0, ...fees), currency: o.price.currency };
+      return { ...base, orderingOpen: base.orderingOpen && !o.soldOut, kit, shipping, accessories: o.accessories.map((a) => ({ slug: a.slug, kind: "accessory", names: a.names, price: a.price, thumb: optionThumb(a.icon), icon: a.icon })) };
     }
   } catch {
     // Base indisponible : repli sur la configuration.

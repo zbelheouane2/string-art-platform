@@ -1,4 +1,5 @@
 import { brand } from "@/config/brand";
+import { policies } from "@/config/policies";
 import { site } from "@/config/site";
 import type { ShopCatalog } from "@/lib/shopTypes";
 
@@ -26,7 +27,39 @@ export function kitProductJsonLd(catalog: ShopCatalog, locale: string, descripti
       availability: catalog.orderingOpen ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: brand.name },
+      ...(catalog.shipping ? { shippingDetails: shippingDetails(catalog.shipping), hasMerchantReturnPolicy: returnPolicy(catalog.shipping.country) } : {}),
     },
+  };
+}
+
+const days = (min: number, max: number) => ({ "@type": "QuantitativeValue", minValue: min, maxValue: max, unitCode: "DAY" });
+
+/**
+ * Livraison : pays du marché, frais « jusqu'à » la wilaya la plus chère de la
+ * grille admin (Google ne gère pas les régions algériennes), délai de policies.
+ */
+function shippingDetails(s: NonNullable<ShopCatalog["shipping"]>): object {
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: { "@type": "MonetaryAmount", maxValue: (s.maxFeeMinor / 100).toFixed(2), currency: s.currency },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: s.country },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: days(0, 0),
+      transitTime: days(policies.deliveryDays.min, policies.deliveryDays.max),
+    },
+  };
+}
+
+/** Retours : ceux de la page « Retours et échanges » (kit abîmé, incomplet ou non conforme, sans frais). */
+function returnPolicy(country: string): object {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: country,
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: policies.reportDays,
+    returnMethod: "https://schema.org/ReturnByMail",
+    returnFees: "https://schema.org/FreeReturn",
   };
 }
 

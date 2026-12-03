@@ -19,6 +19,10 @@ test("fiche produit schema.org avec le prix réel", async ({ page }) => {
   const product = blocks.map((b) => JSON.parse(b)).find((d) => d["@type"] === "Product");
   expect(product.offers.priceCurrency).toBeTruthy();
   expect(Number(product.offers.price)).toBeGreaterThan(0);
+  // Avertissements de la Search Console : livraison et retours dans l'offre.
+  expect(product.offers.shippingDetails.shippingDestination.addressCountry).toBe("DZ");
+  expect(Number(product.offers.shippingDetails.shippingRate.maxValue)).toBeGreaterThanOrEqual(0);
+  expect(product.offers.hasMerchantReturnPolicy.merchantReturnDays).toBeGreaterThan(0);
 });
 
 test("pages personnelles non indexées", async ({ page }) => {

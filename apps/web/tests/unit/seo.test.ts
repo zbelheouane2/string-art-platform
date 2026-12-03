@@ -57,6 +57,25 @@ describe("données structurées", () => {
     expect(closed.offers.availability).toBe("https://schema.org/PreOrder");
   });
 
+  it("livraison et retours dans l'offre (Google Search Console)", () => {
+    const p = kitProductJsonLd({ ...catalog, shipping: { country: "DZ", maxFeeMinor: 140000, currency: "DZD" } }, "fr", "d") as { offers: Record<string, any> };
+    expect(p.offers.shippingDetails).toMatchObject({
+      "@type": "OfferShippingDetails",
+      shippingRate: { maxValue: "1400.00", currency: "DZD" },
+      shippingDestination: { addressCountry: "DZ" },
+      deliveryTime: { handlingTime: { unitCode: "DAY" }, transitTime: { minValue: 2, maxValue: 5, unitCode: "DAY" } },
+    });
+    expect(p.offers.hasMerchantReturnPolicy).toMatchObject({
+      applicableCountry: "DZ",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 4,
+      returnFees: "https://schema.org/FreeReturn",
+    });
+    // Sans données de livraison (base indisponible), rien n'est inventé.
+    const none = kitProductJsonLd(catalog, "fr", "d") as { offers: Record<string, unknown> };
+    expect(none.offers.shippingDetails).toBeUndefined();
+  });
+
   it("organisation sans réseau vide", () => {
     const o = organizationJsonLd("fr") as { "@graph": { sameAs?: string[] }[] };
     expect(o["@graph"][0].sameAs?.every(Boolean) ?? true).toBe(true);
