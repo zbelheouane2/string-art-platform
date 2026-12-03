@@ -98,6 +98,18 @@ function useLeadToken(): string {
   return token;
 }
 
+function KindIcon({ kind }: { kind: "home" | "desk" }) {
+  return (
+    <svg className="kind-icon" aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      {kind === "home" ? (
+        <path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />
+      ) : (
+        <path d="M3 21h18M5 21V8l7-4 7 4v13M9 12h6M9 16h6" />
+      )}
+    </svg>
+  );
+}
+
 export function OrderForm({
   price,
   rates,
@@ -360,8 +372,10 @@ export function OrderForm({
           </fieldset>
         )}
 
+        <div className="form-card-one">
         <fieldset className="form-section">
           <legend>
+            <span className="step-num" aria-hidden="true">1</span>
             {gift ? t("sections.recipient") : t("sections.contact")}
           </legend>
           {gift && (
@@ -402,7 +416,10 @@ export function OrderForm({
         </fieldset>
 
         <fieldset className="form-section">
-          <legend>{t("sections.delivery")}</legend>
+          <legend>
+            <span className="step-num" aria-hidden="true">2</span>
+            {t("sections.delivery")}
+          </legend>
           <input type="hidden" name="delivery" value={mode} />
           {carriers.length > 1 && (
             <div
@@ -411,7 +428,7 @@ export function OrderForm({
               aria-label={t("fields.carrier")}
             >
               <p className="field-label">{t("fields.carrier")}</p>
-              <div className="choice-row choice-compact">
+              <div className="choice-row carrier-row">
                 {carriers.map((c) => {
                   const m = c[kind] ?? c.home ?? c.desk;
                   const f = wilaya && m ? deliveryFee(rates, m, wilaya) : null;
@@ -424,19 +441,16 @@ export function OrderForm({
                         checked={carrierCode === c.code}
                         onChange={() => setCarrierCode(c.code)}
                       />
-                      <span>
-                        <strong>
-                          {c.logoUrl && (
+                      <span className="carrier-body">
+                        <span className="carrier-logo">
+                          {c.logoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={c.logoUrl}
-                              alt=""
-                              width={28}
-                              height={28}
-                            />
+                            <img src={c.logoUrl} alt="" width={120} height={48} />
+                          ) : (
+                            <b>{c.name}</b>
                           )}
-                          {c.name}
-                        </strong>
+                        </span>
+                        <strong>{c.name}</strong>
                         <small>
                           {!wilaya
                             ? t("feeAfterWilaya")
@@ -453,7 +467,7 @@ export function OrderForm({
               </div>
             </div>
           )}
-          <div className="choice-row choice-compact">
+          <div className="choice-row kind-row">
             {(["home", "desk"] as const)
               .filter((k) => carrier?.[k])
               .map((k) => {
@@ -468,6 +482,7 @@ export function OrderForm({
                       checked={modeKind === k}
                       onChange={() => setKind(k)}
                     />
+                    <KindIcon kind={k} />
                     <span>
                       <strong>{t(`delivery.${k}.name`)}</strong>
                       <small>
@@ -546,7 +561,11 @@ export function OrderForm({
               />
             </Field>
           )}
-          <p className={notServed ? "field-error" : "field-help"} aria-live="polite">
+          {/* Frais connus : déjà affichés sur la carte du transporteur et dans le total ; la phrase reste lue par les lecteurs d'écran. */}
+          <p
+            className={notServed ? "field-error" : wilaya && fee !== null ? "visually-hidden" : "field-help"}
+            aria-live="polite"
+          >
             {!wilaya
               ? t("feePickWilaya")
               : notServed
@@ -555,7 +574,24 @@ export function OrderForm({
                   ? t("deliveryFees")
                   : t("feeKnown", { fee: money(fee) })}
           </p>
+          <details
+            className="form-more"
+            open={Boolean(v.note || state.fieldErrors.note)}
+          >
+            <summary>{t("fields.note")}</summary>
+            <Field id="note" label={t("fields.note")} error={err("note")}>
+              <textarea
+                id="note"
+                name="note"
+                className="field"
+                rows={2}
+                defaultValue={v.note}
+                {...aria("note")}
+              />
+            </Field>
+          </details>
         </fieldset>
+        </div>
 
         {payment.length === 1 ? (
           <input type="hidden" name="payment" value={payment[0]} />
@@ -584,6 +620,7 @@ export function OrderForm({
           </fieldset>
         )}
 
+        {gift && (
         <fieldset className="form-section">
           <legend>{t("sections.more")}</legend>
           {gift && (
@@ -603,23 +640,8 @@ export function OrderForm({
               />
             </Field>
           )}
-          <details
-            className="form-more"
-            open={Boolean(v.note || state.fieldErrors.note)}
-          >
-            <summary>{t("fields.note")}</summary>
-            <Field id="note" label={t("fields.note")} error={err("note")}>
-              <textarea
-                id="note"
-                name="note"
-                className="field"
-                rows={2}
-                defaultValue={v.note}
-                {...aria("note")}
-              />
-            </Field>
-          </details>
         </fieldset>
+        )}
 
         {state.formError && (
           <p className="field-error" role="alert">
@@ -631,14 +653,24 @@ export function OrderForm({
             {t("errors.check")}
           </p>
         )}
-        {trust}
-        <button
-          type="submit"
-          className="btn btn-primary btn-lg btn-block"
-          disabled={pending || notServed}
-        >
-          {pending ? t("sending") : t("submit")}
-        </button>
+        <div className="submit-box">
+          <p className="submit-total">
+            <span>
+              {fee === null ? t("total") : t("totalWithDelivery")}
+              <small>{t("totalCod")}</small>
+            </span>
+            <strong>{money(subtotal - discount + (fee ?? 0))}</strong>
+          </p>
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg btn-block submit-cta"
+            disabled={pending || notServed}
+          >
+            {pending ? t("sending") : t("submit")}
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          {trust}
+        </div>
         <p className="field-help">{t("privacy")}</p>
       </form>
 

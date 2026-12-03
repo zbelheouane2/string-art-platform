@@ -179,3 +179,9 @@ Nouveaux textes sous `home.*` (fr, en, ar).
 ## 2026-11-25 — Réseaux sociaux : publication automatique désactivée
 
 - Le bloc `schedule` du workflow `social-deekra.yml` est mis en commentaire, à la demande du propriétaire, qui publie lui-même deux posts par jour. Le lancement manuel reste possible.
+
+## 2026-12-03 — Page de commande compacte
+- Coordonnées et livraison réunies dans une seule carte ; étapes numérotées.
+- Sociétés de livraison : cartes avec logo lisible (44 px de haut) et prix.
+- Bouton « Valider ma commande » juste après la livraison, avec le total ; garanties sous le bouton.
+- Remarque pour le livreur dans la partie Livraison ; le bloc « Précisions » ne reste que pour un cadeau.
