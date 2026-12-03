@@ -372,6 +372,7 @@ export function OrderForm({
           </fieldset>
         )}
 
+        <div className="form-card-one">
         <fieldset className="form-section">
           <legend>
             <span className="step-num" aria-hidden="true">1</span>
@@ -466,7 +467,6 @@ export function OrderForm({
               </div>
             </div>
           )}
-          <p className="field-label">Mode de livraison</p>
           <div className="choice-row kind-row">
             {(["home", "desk"] as const)
               .filter((k) => carrier?.[k])
@@ -561,6 +561,7 @@ export function OrderForm({
               />
             </Field>
           )}
+          {(!wilaya || notServed || fee === null) && (
           <p className={notServed ? "field-error" : "field-help"} aria-live="polite">
             {!wilaya
               ? t("feePickWilaya")
@@ -570,6 +571,7 @@ export function OrderForm({
                   ? t("deliveryFees")
                   : t("feeKnown", { fee: money(fee) })}
           </p>
+          )}
           <details
             className="form-more"
             open={Boolean(v.note || state.fieldErrors.note)}
@@ -587,6 +589,7 @@ export function OrderForm({
             </Field>
           </details>
         </fieldset>
+        </div>
 
         {payment.length === 1 ? (
           <input type="hidden" name="payment" value={payment[0]} />
