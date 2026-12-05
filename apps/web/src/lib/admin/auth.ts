@@ -93,21 +93,28 @@ export const LOGIN_MAX_PER_DEVICE = 5;
 export const LOGIN_MAX_PER_LOGIN = 20;
 export const LOGIN_DEVICE_ACTION = "admin.login_device";
 
-export async function loginBlocked(fingerprint: string, login: string, now = Date.now()): Promise<boolean> {
+/**
+ * Réserve l'essai AVANT de vérifier le mot de passe : des essais envoyés tous en
+ * même temps sont tous comptés (l'essai classé k-ième voit au moins k lignes),
+ * donc jamais plus de 5 par appareil. Un essai refusé pour cause de blocage
+ * reste compté : insister prolonge le blocage. Un essai réussi est retiré.
+ */
+export async function startLoginAttempt(fingerprint: string, login: string, now = Date.now()): Promise<{ blocked: true } | { blocked: false; id: string }> {
+  const row = await db().auditLog.create({ data: { actor: "system", action: LOGIN_DEVICE_ACTION, target: fingerprint }, select: { id: true } });
   const since = new Date(now - LOGIN_WINDOW_MS);
   const [device, account] = await Promise.all([
     db().auditLog.count({ where: { action: LOGIN_DEVICE_ACTION, target: fingerprint, createdAt: { gte: since } } }),
     db().auditLog.count({ where: { action: "admin.login_failed", target: login, createdAt: { gte: since } } }),
   ]);
-  return device >= LOGIN_MAX_PER_DEVICE || account >= LOGIN_MAX_PER_LOGIN;
+  return device > LOGIN_MAX_PER_DEVICE || account >= LOGIN_MAX_PER_LOGIN ? { blocked: true } : { blocked: false, id: row.id };
 }
 
-/** Échec : une ligne par appareil (empreinte, jamais l'adresse) et une par identifiant (visible dans le journal). */
-export async function recordLoginFailure(fingerprint: string, login: string): Promise<void> {
-  await db().auditLog.createMany({
-    data: [
-      { actor: "system", action: LOGIN_DEVICE_ACTION, target: fingerprint },
-      { actor: "system", action: "admin.login_failed", target: login },
-    ],
-  });
+/** Connexion réussie : l'essai ne compte pas contre l'appareil. */
+export async function forgetLoginAttempt(id: string): Promise<void> {
+  await db().auditLog.deleteMany({ where: { id, action: LOGIN_DEVICE_ACTION } });
+}
+
+/** Échec : une ligne par identifiant (visible dans le journal). L'appareil est déjà compté (empreinte, jamais l'adresse). */
+export async function recordLoginFailure(login: string): Promise<void> {
+  await db().auditLog.create({ data: { actor: "system", action: "admin.login_failed", target: login } });
 }

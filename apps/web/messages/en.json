@@ -928,7 +928,9 @@
       "limit": "This code has reached its maximum number of calculations. Contact us.",
       "used": "A portrait is already chosen for this code.",
       "disabled": "This code has been disabled.",
-      "noSession": "Enter your code first."
+      "noSession": "Enter your code first.",
+      "tooMany": "Too many framing attempts in a short time. Please wait a quarter of an hour and try again.",
+      "origin": "Request refused. Reload the page and try again."
     },
     "frame": {
       "area": "Photo framing: the circle shows what will be on the board",

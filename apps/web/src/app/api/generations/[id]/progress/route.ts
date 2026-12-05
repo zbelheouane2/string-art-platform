@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/sameOrigin";
 import { saveGuideStep } from "@/lib/portraits";
 import { currentCodeId } from "@/lib/session";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * Accepte aussi les envois de fermeture de page (navigator.sendBeacon).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!isSameOriginRequest(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const codeId = await currentCodeId();
   if (!codeId) return NextResponse.json({ error: "noSession" }, { status: 401 });
   const { id } = await params;

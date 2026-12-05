@@ -9,7 +9,7 @@ import { EngineError, frame, generate } from "./engine";
 export const VARIANTS = ["doux", "standard", "contraste"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
-export type PortraitError = "noSession" | "used" | "disabled" | "limit" | "fileType" | "fileSize" | "photo" | "engine";
+export type PortraitError = "noSession" | "used" | "disabled" | "limit" | "tooMany" | "fileType" | "fileSize" | "photo" | "engine";
 
 export interface PortraitPreview {
   id: string;
@@ -47,6 +47,9 @@ async function checkUpload(codeId: string, photo: File): Promise<PortraitError |
   return null;
 }
 
+/** Ligne technique du journal (compteur anti-abus, masquée dans l'admin). */
+export const FRAME_ACTION = "portrait.frame";
+
 export interface PhotoFrame {
   crop: [number, number, number];
   faceDetected: boolean;
@@ -61,6 +64,11 @@ export interface PhotoFrame {
 export async function proposeFrame(codeId: string, photo: File): Promise<{ ok: true; frame: PhotoFrame } | { ok: false; error: PortraitError }> {
   const refused = await checkUpload(codeId, photo);
   if (refused) return { ok: false, error: refused };
+  // Le cadrage ne consomme pas d'essai : plafonné par code pour ne pas saturer le moteur.
+  const since = new Date(Date.now() - commerce.frameLimit.windowMinutes * 60_000);
+  const recent = await db().auditLog.count({ where: { action: FRAME_ACTION, target: codeId, createdAt: { gte: since } } });
+  if (recent >= commerce.frameLimit.max) return { ok: false, error: "tooMany" };
+  await db().auditLog.create({ data: { actor: "system", action: FRAME_ACTION, target: codeId } });
   try {
     const f = await frame(new Blob([Buffer.from(await photo.arrayBuffer())], { type: photo.type }));
     return { ok: true, frame: { crop: f.crop_box, faceDetected: f.face_detected, width: f.width, height: f.height } };

@@ -928,7 +928,9 @@
       "limit": "Ce code a atteint le nombre maximal de calculs. Contactez-nous.",
       "used": "Un portrait est déjà validé pour ce code.",
       "disabled": "Ce code a été désactivé.",
-      "noSession": "Entrez d'abord votre code."
+      "noSession": "Entrez d'abord votre code.",
+      "tooMany": "Trop d'essais de cadrage en peu de temps. Patientez un quart d'heure puis réessayez.",
+      "origin": "Requête refusée. Rechargez la page puis réessayez."
     },
     "frame": {
       "area": "Cadrage de la photo : le cercle montre ce qui sera sur la planche",

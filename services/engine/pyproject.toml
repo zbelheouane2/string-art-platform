@@ -9,12 +9,12 @@ description = "Moteur de génération String Art (prototype phases 1a-1b)"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
-  "pillow>=10",
+  "pillow>=11.3",
   "opencv-python-headless>=4.8,<5",
 ]
 
 [project.optional-dependencies]
-api = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9"]
+api = ["fastapi>=0.115.6", "uvicorn[standard]>=0.30", "python-multipart>=0.0.18"]
 dev = ["pytest>=8", "scikit-image>=0.22", "httpx>=0.27"]
 
 [tool.setuptools]

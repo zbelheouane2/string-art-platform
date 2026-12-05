@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/sameOrigin";
 import { createPortrait, VARIANTS, type PortraitError, type Variant } from "@/lib/portraits";
 import { currentCodeId } from "@/lib/session";
 import { parseBoxParam } from "@/lib/frame";
@@ -11,6 +12,7 @@ const STATUS: Record<PortraitError, number> = {
   used: 409,
   disabled: 403,
   limit: 429,
+  tooMany: 429,
   fileType: 415,
   fileSize: 413,
   photo: 422,
@@ -19,6 +21,7 @@ const STATUS: Record<PortraitError, number> = {
 
 /** Calcule un portrait à partir de la photo envoyée (code ouvert obligatoire). */
 export async function POST(req: Request) {
+  if (!isSameOriginRequest(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const codeId = await currentCodeId();
   if (!codeId) return NextResponse.json({ error: "noSession" }, { status: 401 });
   const form = await req.formData().catch(() => null);

@@ -10,12 +10,13 @@ import {
   ADMIN_COOKIE,
   OWNER_UID,
   adminEnabled,
-  loginBlocked,
+  forgetLoginAttempt,
   newSessionToken,
   ownerPasswordMatches,
   ownerSessionVersion,
   recordLoginFailure,
   requireAdmin,
+  startLoginAttempt,
 } from "@/lib/admin/auth";
 import { normalizeLogin, verifyPassword } from "@/lib/admin/passwords";
 import { decrementStock, restoreStock } from "@/lib/admin/stock";
@@ -39,7 +40,8 @@ export async function loginAction(_: string | null, form: FormData): Promise<str
   const fp = await clientFingerprint();
   const login = normalizeLogin(String(form.get("login") ?? "")).slice(0, 60);
   const password = String(form.get("password") ?? "").slice(0, 200);
-  if (await loginBlocked(fp, login || "admin")) return "Trop d'essais. Réessayez dans 15 minutes.";
+  const attempt = await startLoginAttempt(fp, login || "admin");
+  if (attempt.blocked) return "Trop d'essais. Réessayez dans 15 minutes.";
   let token: string | null = null;
   let actor = "admin";
   if (login === "" || login === "admin") {
@@ -57,9 +59,10 @@ export async function loginAction(_: string | null, form: FormData): Promise<str
     }
   }
   if (!token) {
-    await recordLoginFailure(fp, login || "admin");
+    await recordLoginFailure(login || "admin");
     return login ? "Identifiant ou mot de passe incorrect." : "Mot de passe incorrect.";
   }
+  await forgetLoginAttempt(attempt.id);
   (await cookies()).set(ADMIN_COOKIE, token, {
     httpOnly: true,
     sameSite: "strict",
