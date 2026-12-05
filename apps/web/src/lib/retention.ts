@@ -40,3 +40,17 @@ export async function purgeLeads(client: PrismaClient, now = new Date()) {
   if (count > 0) await client.auditLog.create({ data: { actor: "system", action: "leads.purged", meta: { count } } });
   return count;
 }
+
+/**
+ * Compteurs anti-abus du journal (une ligne par essai : empreinte d'appareil ou
+ * code, jamais d'adresse IP) : utiles 15 à 60 minutes, effacés après 30 jours.
+ * Les opérations de l'admin et les échecs de connexion par identifiant restent.
+ */
+export const ANTI_ABUSE_ACTIONS = ["admin.login_device", "order.device", "order.track.miss", "promo.check.miss", "code.failed", "portrait.frame"];
+export const ANTI_ABUSE_RETENTION_DAYS = 30;
+
+export async function purgeAntiAbuseRows(client: PrismaClient, now = new Date()) {
+  const cutoff = new Date(now.getTime() - ANTI_ABUSE_RETENTION_DAYS * DAY_MS);
+  const { count } = await client.auditLog.deleteMany({ where: { action: { in: ANTI_ABUSE_ACTIONS }, createdAt: { lt: cutoff } } });
+  return count;
+}

@@ -23,6 +23,10 @@ export const commerce = {
    * et par fenêtre. Réglable par ORDER_LIMIT_PER_HOUR (les tests en passent beaucoup).
    */
   orderLimit: { max: Number(process.env.ORDER_LIMIT_PER_HOUR) || 5, windowMinutes: 60 },
+  /** Cadrages automatiques (gratuits) acceptés par code et par fenêtre : protège le moteur. */
+  frameLimit: { max: 30, windowMinutes: 15 },
+  /** Durée de validité du lien de la page de confirmation d'une commande. */
+  confirmationLinkHours: 72,
   /** Nombre de portraits qu'un code peut calculer avant d'en valider un. */
   maxGenerationsPerCode: 10,
   /** Conservation de la photo : elle n'est pas stockée (0 jour), seule son empreinte reste. */

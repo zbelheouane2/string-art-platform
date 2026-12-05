@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { pickClientIp, DEFAULT_TRUSTED_HEADER } from "@/lib/clientIpPick";
 import { sheetSafe, sheetScript, SHEET_SCRIPT_VERSION } from "@/lib/notify/sheetScript";
 import { sniffImage } from "@/lib/admin/imageFile";
+import { hashPassword, verifyPassword } from "@/lib/admin/passwords";
+import { ANTI_ABUSE_ACTIONS, purgeAntiAbuseRows } from "@/lib/retention";
+import { isSameOriginRequest } from "@/lib/sameOrigin";
 
 const hdrs = (h: Record<string, string>) => (name: string) => h[name] ?? null;
 
@@ -55,5 +58,48 @@ describe("photo du client : vrai format", () => {
   it("refuse un fichier qui se dit JPEG mais n'en est pas un", () => {
     expect(sniffImage(new TextEncoder().encode("<html><script>alert(1)</script>"))).toBeNull();
     expect(sniffImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]))).toBe("image/jpeg");
+  });
+});
+
+describe("CSRF : routes /api refusées depuis un autre site", () => {
+  const req = (h: Record<string, string>) => new Request("https://deekra.com/api/generations", { method: "POST", headers: h });
+  const env = { PUBLIC_BASE_URL: "https://deekra.com" };
+
+  it("accepte le site lui-même (avec ou sans www) et les outils sans en-tête Origin", () => {
+    expect(isSameOriginRequest(req({ origin: "https://deekra.com", host: "deekra.com" }), env)).toBe(true);
+    expect(isSameOriginRequest(req({ origin: "https://www.deekra.com", host: "internal:10000" }), env)).toBe(true);
+    expect(isSameOriginRequest(req({ origin: "http://localhost:3000", host: "localhost:3000" }), {})).toBe(true);
+    expect(isSameOriginRequest(req({ "sec-fetch-site": "same-origin" }), env)).toBe(true);
+    expect(isSameOriginRequest(req({}), env)).toBe(true);
+  });
+
+  it("refuse une origine étrangère ou une requête marquée cross-site", () => {
+    expect(isSameOriginRequest(req({ origin: "https://evil.example", host: "deekra.com" }), env)).toBe(false);
+    expect(isSameOriginRequest(req({ origin: "https://deekra.com.evil.example", host: "deekra.com" }), env)).toBe(false);
+    expect(isSameOriginRequest(req({ "sec-fetch-site": "cross-site", host: "deekra.com" }), env)).toBe(false);
+    expect(isSameOriginRequest(req({ origin: "null", host: "deekra.com" }), env)).toBe(false);
+  });
+});
+
+describe("journal : compteurs anti-abus effacés après 30 jours", () => {
+  it("n'efface que les compteurs techniques, jamais les opérations de l'admin", async () => {
+    let where: { action: { in: string[] }; createdAt: { lt: Date } } | null = null;
+    const client = { auditLog: { deleteMany: async (q: { where: typeof where }) => ((where = q.where), { count: 3 }) } };
+    const now = new Date("2026-12-05T00:00:00Z");
+    expect(await purgeAntiAbuseRows(client as never, now)).toBe(3);
+    expect(where!.createdAt.lt.toISOString()).toBe("2026-11-05T00:00:00.000Z");
+    expect(where!.action.in).toEqual(ANTI_ABUSE_ACTIONS);
+    for (const kept of ["admin.login", "admin.login_failed", "order.status", "prices.saved"]) expect(ANTI_ABUSE_ACTIONS).not.toContain(kept);
+  });
+});
+
+describe("mots de passe des comptes admin", () => {
+  it("sont hachés (scrypt salé), jamais stockés en clair", () => {
+    const a = hashPassword("motdepasse-solide");
+    const b = hashPassword("motdepasse-solide");
+    expect(a).not.toContain("motdepasse");
+    expect(a).not.toBe(b);
+    expect(verifyPassword("motdepasse-solide", a)).toBe(true);
+    expect(verifyPassword("mauvais", a)).toBe(false);
   });
 });

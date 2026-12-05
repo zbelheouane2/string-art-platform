@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Génération quotidienne de visuels (Gemini) et publication Facebook/Instagram (Meta Graph) pour DeeKra"
 requires-python = ">=3.11"
 dependencies = [
-  "pillow>=10",
-  "requests>=2.31",
+  "pillow>=11.3",
+  "requests>=2.32.4",
   "playwright>=1.40",
 ]
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/sameOrigin";
 import { proposeFrame, type PortraitError } from "@/lib/portraits";
 import { currentCodeId } from "@/lib/session";
 
@@ -9,6 +10,7 @@ const STATUS: Record<PortraitError, number> = {
   used: 409,
   disabled: 403,
   limit: 429,
+  tooMany: 429,
   fileType: 415,
   fileSize: 413,
   photo: 422,
@@ -17,6 +19,7 @@ const STATUS: Record<PortraitError, number> = {
 
 /** Cadrage proposé pour la photo choisie (visage centré). Ne consomme pas d'essai. */
 export async function POST(req: Request) {
+  if (!isSameOriginRequest(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const codeId = await currentCodeId();
   if (!codeId) return NextResponse.json({ error: "noSession" }, { status: 401 });
   const form = await req.formData().catch(() => null);

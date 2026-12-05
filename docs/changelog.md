@@ -188,3 +188,13 @@ Nouveaux textes sous `home.*` (fr, en, ar).
 - Sociétés de livraison : cartes avec logo lisible (44 px de haut) et prix.
 - Bouton « Valider ma commande » juste après la livraison, avec le total ; garanties sous le bouton.
 - Remarque pour le livreur dans la partie Livraison ; le bloc « Précisions » ne reste que pour un cadeau.
+
+## 2026-12-05 — Sécurité : vérification des 27 points
+- Bilan complet dans `docs/securite.md`.
+- Routes `/api` du studio : appel venu d'un autre site refusé (CSRF).
+- Connexion admin : essai compté avant la vérification (des essais simultanés ne dépassent plus 5 par appareil).
+- Cadrage automatique des photos : 30 par code et par quart d'heure.
+- Page de confirmation de commande : lien valable 72 heures.
+- Journal : compteurs anti-abus techniques effacés après 30 jours.
+- Dépendances : Next.js 16.5.0, React 19.3.1, next-intl 4.16.3, faille critique `cross-spawn` corrigée ; versions minimales Python relevées.
+- Attaque simulée (`tests/e2e/securite.spec.ts`) : 10 attaques rejouées à chaque passage des tests.

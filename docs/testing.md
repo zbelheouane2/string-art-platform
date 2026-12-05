@@ -22,6 +22,9 @@
 
 - Anti-spam : le serveur de test se lance avec `ORDER_LIMIT_PER_HOUR=1000` (les tests passent beaucoup de commandes depuis la même machine), et la commande `npx playwright test` aussi (le test de la limite lit la même valeur). `parcours.spec.ts` vérifie le champ piège, la limite par appareil et l'en-tête HSTS.
 
+- `securite.spec.ts` (navigateur, attaque simulée) : fichiers sensibles introuvables, admin fermée sans connexion et avec un cookie inventé, force brute et rafale d'essais bloquées, CSRF sur `/api`, injection SQL, prix trafiqué, XSS dans l'admin, lien de confirmation expiré, en-têtes de sécurité. Lancer le site avec les mêmes `ADMIN_PASSWORD` et `SESSION_SECRET` que les tests.
+- `security.test.ts` (unitaires) : en plus de l'adresse IP, des formules et du format des photos : contrôle d'origine (CSRF), effacement des compteurs anti-abus, hachage des mots de passe.
+
 ## Essais visuels
 Photo libre de droits (scikit-image « astronaut », recadrée sur le visage) : portrait reconnaissable, 1 800–2 300 fils, ~0,7–0,9 km de fil, ~1 s de calcul + ~2 s de rendu.
 

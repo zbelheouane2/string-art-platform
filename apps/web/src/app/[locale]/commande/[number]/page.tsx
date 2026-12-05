@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TrackOnView } from "@/components/Analytics";
 import { PageShell } from "@/components/PageShell";
 import { brand } from "@/config/brand";
+import { commerce } from "@/config/commerce";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/price";
@@ -23,9 +24,10 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ l
   if (!/^DK-[0-9A-Z]{6}$/.test(number)) notFound();
   const order = await db().order.findUnique({
     where: { number },
-    select: { number: true, totalMinor: true, deliveryFeeMinor: true, currency: true, shippingAddress: true, payments: { select: { paymentMethod: { select: { code: true } } } } },
+    select: { number: true, createdAt: true, totalMinor: true, deliveryFeeMinor: true, currency: true, shippingAddress: true, payments: { select: { paymentMethod: { select: { code: true } } } } },
   });
-  if (!order) notFound();
+  // Lien à durée limitée : passé ce délai, le suivi se fait par /suivi (numéro + téléphone).
+  if (!order || Date.now() - order.createdAt.getTime() > commerce.confirmationLinkHours * 3_600_000) notFound();
   const t = await getTranslations("confirmation");
   const cod = order.payments[0]?.paymentMethod.code === "cod";
   const gift = Boolean((order.shippingAddress as { gift?: unknown } | null)?.gift);
