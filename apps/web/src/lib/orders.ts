@@ -162,7 +162,7 @@ export async function checkoutOptions(
 
 class PromoUsedUp extends Error {}
 
-function orderNumber(): string {
+export function orderNumber(): string {
   let s = "";
   for (let i = 0; i < 6; i++)
     s += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];

@@ -7,10 +7,12 @@ import { RISK_FR } from "@/lib/admin/risk";
 import { orderPhones, riskForOrder } from "@/lib/admin/riskData";
 import { WILAYAS, wilayaName } from "@/config/wilayas";
 import { db } from "@/lib/db";
-import { addOrderNoteAction, blockPhoneAction, deleteOrderNoteAction, unblockPhoneAction, updateOrderAction } from "../../_actions/orders";
+import { addOrderNoteAction, blockPhoneAction, deleteOrderNoteAction, linkCodeAction, unblockPhoneAction, unlinkCodeAction, updateOrderAction } from "../../_actions/orders";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../../AdminShell";
 import { EraseCustomer } from "../../_ui/EraseCustomer";
-import { OrderActions, type OrderAddress } from "../../_ui/OrderActions";
+import { OrderActions, orderContact, type OrderAddress } from "../../_ui/OrderActions";
+import { portraitStates } from "@/lib/admin/portraitData";
+import { STAGE_FR, portraitStage, reviewRequestLink, weavingPercent } from "@/lib/admin/portraitFollowUp";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const a = o.shippingAddress as OrderAddress;
   const erased = isErasedAddress(a);
   const phones = orderPhones(o);
-  const [carriers, risk, history, blocked, others] = await Promise.all([
+  const [carriers, risk, history, blocked, others, portraits, reviewed] = await Promise.all([
     db().carrier.findMany(),
     riskForOrder(number),
     db().auditLog.findMany({ where: { target: number, action: { startsWith: "order." } }, orderBy: { createdAt: "asc" }, take: 100 }),
@@ -51,12 +53,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           take: 20,
         })
       : [],
+    portraitStates({ orderIds: [o.id] }),
+    db().customerReview.count({ where: { orderNumber: number } }),
   ]);
   const carrier = carriers.find((c) => c.code === o.deliveryMethod?.provider);
   const back = `/admin/commandes/${o.number}`;
   const editable = !erased && (o.status === "PENDING" || o.status === "CONFIRMED");
   const itemsMinor = o.items.reduce((s, i) => s + i.unitPriceMinor * i.quantity, 0);
   const payment = o.payments[0]?.paymentMethod.code;
+  // Demande d'avis : commande livrée ou portrait terminé, et pas encore d'avis.
+  const finished = portraits.some((p) => portraitStage(p) === "finished");
+  const contact = orderContact(o);
+  const reviewLink = !erased && reviewed === 0 && (finished || o.status === "DELIVERED") ? reviewRequestLink({ number: o.number, locale: o.customer.locale, ...contact, finished }) : null;
 
   return (
     <AdminShell title={`Commande ${o.number}`} current="/admin/commandes" lead={<>Passée le {dateFr(o.createdAt)} · <Link href="/admin/commandes">← toutes les commandes</Link></>}>
@@ -199,6 +207,54 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </table>
         </section>
       </div>
+
+      <section className="a-card a-stack" aria-labelledby="o-portrait">
+        <h2 id="o-portrait">Portrait du client</h2>
+        {portraits.length === 0 ? (
+          <p className="a-muted">Aucun code relié. Saisissez le code d&apos;activation glissé dans le colis pour suivre le portrait du client.</p>
+        ) : (
+          <ul className="a-list">
+            {portraits.map((p) => {
+              const pct = weavingPercent(p);
+              return (
+                <li key={p.code} className="a-inline">
+                  <span>
+                    <code>{p.code}</code> · {STAGE_FR[portraitStage(p)]}
+                    {pct !== null && portraitStage(p) === "weaving" && ` (${pct} %)`}
+                    {p.chosen?.guideDoneAt && ` le ${dateFr(p.chosen.guideDoneAt)}`}
+                  </span>
+                  <form action={unlinkCodeAction}>
+                    <input type="hidden" name="number" value={o.number} />
+                    <input type="hidden" name="code" value={p.code} />
+                    <button type="submit" className="a-link-btn">
+                      Détacher
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <form action={linkCodeAction} className="a-inline">
+          <input type="hidden" name="number" value={o.number} />
+          <label className="visually-hidden" htmlFor="link-code">
+            Code d&apos;activation du colis
+          </label>
+          <input id="link-code" name="code" className="a-input a-input-sm" dir="ltr" placeholder="XXXX-XXXX" maxLength={12} autoComplete="off" />
+          <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
+            Relier le code
+          </button>
+        </form>
+        {reviewLink && (
+          <p>
+            <a className="a-btn a-btn-sm a-btn-wa" href={reviewLink} target="_blank" rel="noopener noreferrer">
+              Demander un avis sur WhatsApp
+            </a>{" "}
+            <span className="a-muted a-small">{finished ? "Portrait terminé : c'est le bon moment." : "Commande livrée."}</span>
+          </p>
+        )}
+        {reviewed > 0 && <p className="a-muted a-small">Le client a déjà laissé un avis.</p>}
+      </section>
 
       <section className="a-card a-stack" aria-labelledby="o-notes">
         <h2 id="o-notes">Notes internes</h2>

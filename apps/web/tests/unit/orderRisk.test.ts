@@ -72,3 +72,63 @@ describe("totaux d'une commande corrigée", () => {
     expect(orderTotals([{ unitPriceMinor: 10000, quantity: 1 }], 50000, 0)).toEqual({ itemsMinor: 10000, discountMinor: 10000, totalMinor: 0 });
   });
 });
+
+import { computeDetailStats } from "@/lib/admin/statsCalc";
+
+describe("statistiques détaillées", () => {
+  const o = (status: string, wilaya: string, source = "site", items = [{ slug: "kit", quantity: 1 }]) => ({ status, wilaya, source, totalMinor: 550000, feeMinor: 60000, items });
+  const orders = [o("DELIVERED", "16"), o("RETURNED", "16"), o("CANCELLED", "16"), o("PENDING", "16"), o("DELIVERED", "31", "instagram", [{ slug: "kit", quantity: 1 }, { slug: "support", quantity: 2 }])];
+
+  it("taux de confirmation et de retour par wilaya", () => {
+    const s = computeDetailStats(orders);
+    expect(s.wilayas[0]).toEqual({ wilaya: "16", orders: 4, confirmRate: 67, returnRate: 50 });
+    expect(s.wilayas[1]).toEqual({ wilaya: "31", orders: 1, confirmRate: 100, returnRate: 0 });
+  });
+
+  it("origines : commandes et montants, sans les annulées ni les retours", () => {
+    expect(computeDetailStats(orders).sources).toEqual([
+      ["site", { orders: 2, revenue: 1100000 }],
+      ["instagram", { orders: 1, revenue: 550000 }],
+    ]);
+  });
+
+  it("marge : seulement si tous les articles vendus ont un coût", () => {
+    expect(computeDetailStats(orders, { kit: 200000 }).marginMinor).toBeNull();
+    const s = computeDetailStats(orders, { kit: 200000, support: 30000 });
+    expect(s.salesMinor).toBe(3 * 490000);
+    expect(s.costMinor).toBe(3 * 200000 + 2 * 30000);
+    expect(s.marginMinor).toBe(3 * 490000 - 660000);
+  });
+});
+
+import { alertsToSend, detectAlerts } from "@/lib/admin/alerts";
+
+describe("alertes automatiques", () => {
+  const cfg = { lowStock: 5, promoUsedPercent: 80, pendingHours: 24 };
+  const calm = { stock: [{ slug: "kit", name: "Kit", quantity: 40, soldOut: false }], promos: [{ code: "AID", uses: 10, maxUses: 100 }], ordersLast24h: 6, dailyAverage14d: 5, sheetMissing: 0, pendingOld: 0 };
+
+  it("rien à signaler", () => {
+    expect(detectAlerts(calm, cfg)).toEqual([]);
+  });
+
+  it("stock bas, rupture, code presque épuisé, Google Sheet, commandes en attente", () => {
+    const keys = detectAlerts(
+      { ...calm, stock: [{ slug: "kit", name: "Kit", quantity: 3, soldOut: false }, { slug: "bougie", name: "Bougie", quantity: 0, soldOut: true }], promos: [{ code: "AID", uses: 85, maxUses: 100 }, { code: "FIN", uses: 50, maxUses: 50 }], sheetMissing: 2, pendingOld: 4 },
+      cfg,
+    ).map((a) => a.key);
+    expect(keys).toEqual(["stock-low:kit:3", "stock-out:bougie", "promo-almost:AID", "promo-done:FIN", "sheet-missing", "pending-old:4"]);
+  });
+
+  it("chute des ventes : seulement pour une boutique qui vend régulièrement", () => {
+    expect(detectAlerts({ ...calm, ordersLast24h: 1 }, cfg).map((a) => a.key)).toEqual(["sales-drop"]);
+    expect(detectAlerts({ ...calm, ordersLast24h: 0, dailyAverage14d: 1 }, cfg)).toEqual([]);
+  });
+
+  it("une alerte déjà envoyée attend le délai de répétition", () => {
+    const a = detectAlerts({ ...calm, sheetMissing: 1 }, cfg);
+    const now = new Date("2026-12-14T12:00:00Z");
+    expect(alertsToSend(a, {}, now, 24)).toHaveLength(1);
+    expect(alertsToSend(a, { "sheet-missing": "2026-12-14T02:00:00Z" }, now, 24)).toHaveLength(0);
+    expect(alertsToSend(a, { "sheet-missing": "2026-12-13T11:00:00Z" }, now, 24)).toHaveLength(1);
+  });
+});

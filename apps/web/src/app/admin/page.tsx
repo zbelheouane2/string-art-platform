@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/admin/permissions";
 import { leadsToFollowUp } from "@/lib/leadOrders";
+import { currentAlerts } from "@/lib/admin/alertsData";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "./AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,25 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     db().order.count({ where: { status: "CONFIRMED" } }),
     db().checkoutLead.count({ where: leadsToFollowUp() }),
   ]);
+  // Alertes : l'employé ne voit que celles des rubriques auxquelles il a accès (stock, commandes).
+  const alerts = (await currentAlerts()).filter((a) => full || a.path.startsWith("/admin/stock") || a.path.startsWith("/admin/commandes"));
   return (
     <AdminShell title="Tableau de bord" current="/admin">
       <Flash ok={q.ok} error={q.erreur} />
+      {alerts.length > 0 && (
+        <section className="a-alerts" aria-labelledby="alerts-title">
+          <h2 id="alerts-title" className="visually-hidden">
+            Alertes
+          </h2>
+          <ul>
+            {alerts.map((a) => (
+              <li key={a.key} className={`a-alert a-alert-${a.level}`}>
+                <strong>{a.title}</strong> {a.body} <Link href={a.path}>Voir</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="a-stats">
         <li>
           <span>À confirmer</span>

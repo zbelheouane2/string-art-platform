@@ -8,6 +8,8 @@ import { riskForOrders } from "@/lib/admin/riskData";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
 import { OrderActions } from "../_ui/OrderActions";
 import { RiskBadge } from "../_ui/RiskBadge";
+import { bulkStatusAction } from "../_actions/orders";
+import { SOURCE_FR } from "@/lib/admin/sourceLabels";
 import { EraseCustomer } from "../_ui/EraseCustomer";
 import { isErasedAddress } from "@/lib/admin/erasure";
 
@@ -29,16 +31,27 @@ function searchWhere(term: string): Prisma.OrderWhereInput {
 
 type Address = { recipient?: { fullName?: string; phone?: string }; wilaya?: string; commune?: string; note?: string; gift?: { message?: string } | null };
 
-/** Commandes (100 dernières), filtrables par état. Données personnelles visibles ici seulement. */
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ etat?: string; q?: string; ok?: string; erreur?: string }> }) {
+const PER_PAGE = 50;
+
+/** Commandes (50 par page), filtrables par état, avec actions groupées. Données personnelles visibles ici seulement. */
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ etat?: string; q?: string; page?: string; ok?: string; erreur?: string }> }) {
   const me = await requireAdmin("orders");
   const q = await searchParams;
   const etat = q.etat && q.etat in STATUS_FR ? q.etat : undefined;
   const search = (q.q ?? "").trim().slice(0, 60);
+  const where = { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) };
+  const total = await db().order.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pageNo = Math.min(pages, Math.max(1, Number.parseInt(q.page ?? "1", 10) || 1));
+  const listUrl = (n: number) => {
+    const p = new URLSearchParams({ ...(etat ? { etat } : {}), ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString();
+    return `/admin/commandes${p ? `?${p}` : ""}`;
+  };
   const orders = await db().order.findMany({
-    where: { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) },
+    where,
     orderBy: { createdAt: "desc" },
-    take: 100,
+    skip: (pageNo - 1) * PER_PAGE,
+    take: PER_PAGE,
     include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } }, _count: { select: { notes: true } } },
   });
   const [carriers, risks] = await Promise.all([db().carrier.findMany(), riskForOrders(orders)]);
@@ -57,6 +70,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             Rechercher
           </button>
         </form>
+        <Link className="a-btn a-btn-sm" href="/admin/commandes/nouvelle">
+          Nouvelle commande
+        </Link>
         {can(me.role, "ordersExport") && (
           <a className="a-btn a-btn-sm a-btn-ghost" href={`/admin/commandes/export.xlsx${etat ? `?etat=${etat}` : ""}`}>
             Exporter en Excel
@@ -76,10 +92,37 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {orders.length === 0 ? (
         <p className="a-muted">Aucune commande.</p>
       ) : (
+        <>
+        <form id="bulk" action={bulkStatusAction} className="a-bulk" aria-label="Actions sur les commandes cochées">
+          <input type="hidden" name="back" value={listUrl(pageNo)} />
+          <span className="a-muted a-small">Commandes cochées :</span>
+          <label className="visually-hidden" htmlFor="bulk-status">
+            Nouvel état des commandes cochées
+          </label>
+          <select id="bulk-status" name="bulkStatus" className="a-input a-input-sm" defaultValue="">
+            <option value="" disabled>
+              Passer à…
+            </option>
+            {Object.entries(STATUS_FR).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="a-btn a-btn-sm">
+            Appliquer
+          </button>
+          <button type="submit" className="a-btn a-btn-sm a-btn-ghost" formAction="/admin/commandes/imprimer" formMethod="get" formTarget="_blank">
+            Imprimer les bons de préparation
+          </button>
+        </form>
         <div className="a-table-wrap">
           <table className="a-table a-table-cards">
             <thead>
               <tr>
+                <th>
+                  <span className="visually-hidden">Choisir</span>
+                </th>
                 <th>Commande</th>
                 <th>Client</th>
                 <th>Livraison</th>
@@ -95,12 +138,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 const risk = risks.get(o.number);
                 return (
                   <tr key={o.id}>
+                    <td className="a-pick">
+                      <input type="checkbox" name="n" value={o.number} form="bulk" aria-label={`Choisir ${o.number}`} />
+                    </td>
                     <td data-label="Commande">
                       <Link href={`/admin/commandes/${o.number}`} className="a-order-link">
                         <strong>{o.number}</strong>
                       </Link>
                       <br />
                       <span className="a-muted">{dateFr(o.createdAt)}</span>
+                      {o.source !== "site" && <span className="a-tag">{SOURCE_FR[o.source] ?? o.source}</span>}
                       {risk && <RiskBadge risk={risk} />}
                       {o._count.notes > 0 && <span className="a-tag">{o._count.notes === 1 ? "1 note" : `${o._count.notes} notes`}</span>}
                     </td>
@@ -148,6 +195,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </tbody>
           </table>
         </div>
+        {pages > 1 && (
+          <nav className="a-pager" aria-label="Pages">
+            {pageNo > 1 && <Link href={listUrl(pageNo - 1)}>← Plus récentes</Link>}
+            <span className="a-muted">
+              Page {pageNo} sur {pages} · {total} commandes
+            </span>
+            {pageNo < pages && <Link href={listUrl(pageNo + 1)}>Plus anciennes →</Link>}
+          </nav>
+        )}
+        </>
       )}
     </AdminShell>
   );

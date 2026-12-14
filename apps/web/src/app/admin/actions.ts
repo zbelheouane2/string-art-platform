@@ -19,9 +19,9 @@ import {
   startLoginAttempt,
 } from "@/lib/admin/auth";
 import { normalizeLogin, verifyPassword } from "@/lib/admin/passwords";
-import { decrementStock, restoreStock } from "@/lib/admin/stock";
+import { checkOwnerSecondFactor } from "@/lib/admin/ownerTotp";
+import { changeOrderStatus, ORDER_STATUSES } from "@/lib/admin/orderStatus";
 import { TRACKING_RE, TRACKING_URL_RE } from "@/lib/admin/trackingMessage";
-import { syncOrderStatusToSheet } from "@/lib/notify/orderSheet";
 import { createCodeBatch, MAX_BATCH, BATCH_RE } from "@/lib/admin/codeBatches";
 import { normalizePromo } from "@/lib/promoRules";
 import { parseRateFile, type RateRow } from "@/lib/shipping/rateFile";
@@ -46,7 +46,16 @@ export async function loginAction(_: string | null, form: FormData): Promise<str
   let actor = "admin";
   if (login === "" || login === "admin") {
     if (!adminEnabled()) return "L'accès du propriétaire n'est pas activé (mot de passe non configuré sur le serveur).";
-    if (ownerPasswordMatches(password)) token = newSessionToken(OWNER_UID, "ADMIN", ownerSessionVersion());
+    if (ownerPasswordMatches(password)) {
+      // Double vérification activée : code de l'application (ou code de secours) obligatoire.
+      const second = await checkOwnerSecondFactor(String(form.get("otp") ?? "").slice(0, 20));
+      if (second === "bad") {
+        await recordLoginFailure("admin");
+        return "Code de vérification manquant ou incorrect. Ouvrez votre application d'authentification et tapez le code à 6 chiffres.";
+      }
+      if (second === "recovery") await audit("admin", "admin.recovery_code_used", "admin");
+      token = newSessionToken(OWNER_UID, "ADMIN", ownerSessionVersion());
+    }
   } else {
     const u = await db().adminUser.findUnique({ where: { login } });
     // Même temps de calcul que le compte existe ou non.
@@ -81,23 +90,16 @@ export async function logoutAction(): Promise<void> {
 
 /* ---------------- Commandes ---------------- */
 
-const STATUSES = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"] as const;
-
 export async function setOrderStatusAction(form: FormData): Promise<void> {
   const me = await requireAdmin("orders");
   const number = String(form.get("number") ?? "");
-  const status = z.enum(STATUSES).safeParse(form.get("status"));
-  if (!status.success || !/^DK-[0-9A-Z]{6}$/.test(number)) go("/admin/commandes", { erreur: "État invalide." });
-  const before = await db().order.findUnique({ where: { number }, select: { status: true } });
-  if (!before) go("/admin/commandes", { erreur: "Commande introuvable." });
-  await db().order.update({ where: { number }, data: { status: status.data! } });
-  // Stock : la confirmation d'une commande retire les articles du stock suivi.
-  if (before!.status === "PENDING" && status.data === "CONFIRMED") await decrementStock(db(), number);
-  if (before!.status === "CONFIRMED" && status.data === "CANCELLED") await restoreStock(db(), number);
-  await audit(me.actor, "order.status", number, { status: status.data });
-  await syncOrderStatusToSheet(number, status.data!);
+  const status = z.enum(ORDER_STATUSES).safeParse(form.get("status"));
   const back = String(form.get("back") ?? "");
-  go(back.startsWith("/admin/commandes") ? back.split("?")[0] : "/admin/commandes", { ok: `Commande ${number} mise à jour.` });
+  const page = back.startsWith("/admin/commandes") ? back.split("?")[0] : "/admin/commandes";
+  if (!status.success || !/^DK-[0-9A-Z]{6}$/.test(number)) go(page, { erreur: "État invalide." });
+  const r = await changeOrderStatus(number, status.data!, me.actor);
+  if (r === "notFound") go("/admin/commandes", { erreur: "Commande introuvable." });
+  go(page, { ok: `Commande ${number} mise à jour.` });
 }
 
 /** Numéro de colis saisi (ou effacé) pour une commande confirmée ou expédiée. */

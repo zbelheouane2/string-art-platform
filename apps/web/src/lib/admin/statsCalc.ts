@@ -51,3 +51,69 @@ export function computeStats(orders: StatOrder[], days: number, now = new Date()
     products: [...products.entries()].sort((a, b) => b[1] - a[1]),
   };
 }
+
+/** Commande pour les taux par wilaya, les origines et la marge. */
+export interface StatOrderDetail {
+  status: string;
+  totalMinor: number;
+  wilaya: string;
+  source: string;
+  /** Frais de livraison facturés (reversés à la société de livraison), null si à confirmer. */
+  feeMinor: number | null;
+  items: { slug: string; quantity: number }[];
+}
+
+export interface WilayaRates {
+  wilaya: string;
+  orders: number;
+  /** Part des commandes traitées confirmées (pas annulées), en %. */
+  confirmRate: number | null;
+  /** Part des colis partis qui sont revenus, en %. */
+  returnRate: number | null;
+}
+
+const SHIPPED = new Set(["SHIPPED", "DELIVERED", "RETURNED"]);
+const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
+
+/**
+ * Taux de confirmation et de retour par wilaya (les plus commandeuses d'abord),
+ * ventes par origine, et marge estimée si le coût des articles est renseigné.
+ */
+export function computeDetailStats(orders: StatOrderDetail[], costs: Record<string, number> = {}) {
+  const byWilaya = new Map<string, StatOrderDetail[]>();
+  for (const o of orders) byWilaya.set(o.wilaya, [...(byWilaya.get(o.wilaya) ?? []), o]);
+  const wilayas: WilayaRates[] = [...byWilaya.entries()]
+    .map(([wilaya, list]) => {
+      const decided = list.filter((o) => o.status !== "PENDING");
+      const shipped = list.filter((o) => SHIPPED.has(o.status));
+      return {
+        wilaya,
+        orders: list.length,
+        confirmRate: pct(decided.filter((o) => o.status !== "CANCELLED").length, decided.length),
+        returnRate: pct(shipped.filter((o) => o.status === "RETURNED").length, shipped.length),
+      };
+    })
+    .sort((a, b) => b.orders - a.orders || a.wilaya.localeCompare(b.wilaya));
+
+  const valid = orders.filter((o) => !LOST.has(o.status));
+  const sources = new Map<string, { orders: number; revenue: number }>();
+  for (const o of valid) {
+    const s = sources.get(o.source) ?? { orders: 0, revenue: 0 };
+    s.orders++;
+    s.revenue += o.totalMinor;
+    sources.set(o.source, s);
+  }
+
+  // Marge : ventes hors livraison moins le coût des articles ; seulement si chaque article vendu a un coût.
+  const sold = valid.flatMap((o) => o.items);
+  const costKnown = sold.length > 0 && sold.every((i) => typeof costs[i.slug] === "number");
+  const salesMinor = valid.reduce((s, o) => s + o.totalMinor - (o.feeMinor ?? 0), 0);
+  const costMinor = costKnown ? sold.reduce((s, i) => s + costs[i.slug] * i.quantity, 0) : null;
+  return {
+    wilayas,
+    sources: [...sources.entries()].sort((a, b) => b[1].orders - a[1].orders),
+    salesMinor,
+    costMinor,
+    marginMinor: costMinor === null ? null : salesMinor - costMinor,
+  };
+}

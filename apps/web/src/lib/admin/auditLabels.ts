@@ -55,6 +55,13 @@ export const ACTION_FR: Record<string, string> = {
   "settings.notifications_test": "Notification Telegram testée",
   "notifications.device_on": "Notifications activées sur un appareil",
   "notifications.device_off": "Appareil retiré des notifications",
+  "costs.saved": "Coûts des articles modifiés",
+  "admin.totp_enabled": "Double vérification activée",
+  "admin.totp_disabled": "Double vérification désactivée",
+  "admin.recovery_codes": "Nouveaux codes de secours",
+  "admin.recovery_code_used": "Connexion avec un code de secours",
+  "order.code_linked": "Code d'activation relié",
+  "order.code_unlinked": "Code d'activation détaché",
 };
 
 export const who = (actor: string) => (actor === "admin" ? "Propriétaire" : actor === "system" ? "Site" : actor.replace(/^admin:/, ""));

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { brand } from "@/config/brand";
 import { db } from "@/lib/db";
-import { announcementSchema, contactsSchema, faqSchema, googleSheetSchema, imagesSchema, notificationsSchema, seoSchema, type Announcement, type Contacts, type FaqSettings, type GoogleSheetSettings, type NotificationSettings, type SeoOverrides } from "./settingsSchemas";
+import { alertStateSchema, announcementSchema, contactsSchema, faqSchema, googleSheetSchema, costsSchema, imagesSchema, notificationsSchema, ownerTotpSchema, seoSchema, type AlertState, type Announcement, type Contacts, type Costs, type FaqSettings, type GoogleSheetSettings, type NotificationSettings, type OwnerTotp, type SeoOverrides } from "./settingsSchemas";
 
 export * from "./settingsSchemas";
 
@@ -42,9 +42,12 @@ const DEFAULTS = {
     events: { newOrder: true, alerts: true },
     lastTelegramTestOk: null,
   } as NotificationSettings,
+  costs: {} as Costs,
+  alertState: { sent: {} } as AlertState,
+  ownerTotp: { secret: "", enabled: false, recovery: [], enabledAt: null } as OwnerTotp,
 };
 
-const SCHEMAS = { announcement: announcementSchema, contacts: contactsSchema, googleSheet: googleSheetSchema, images: imagesSchema, seo: seoSchema, faq: faqSchema, notifications: notificationsSchema };
+const SCHEMAS = { announcement: announcementSchema, contacts: contactsSchema, googleSheet: googleSheetSchema, images: imagesSchema, seo: seoSchema, faq: faqSchema, notifications: notificationsSchema, costs: costsSchema, alertState: alertStateSchema, ownerTotp: ownerTotpSchema };
 export type SettingKey = keyof typeof DEFAULTS;
 type SettingValue<K extends SettingKey> = (typeof DEFAULTS)[K];
 
@@ -53,7 +56,7 @@ export const getSetting = cache(async <K extends SettingKey>(key: K): Promise<Se
   try {
     const row = await db().setting.findUnique({ where: { key } });
     if (!row) return DEFAULTS[key];
-    const merged = key === "images" || key === "seo" ? row.value : { ...DEFAULTS[key], ...(row.value as object) };
+    const merged = key === "images" || key === "seo" || key === "costs" ? row.value : { ...DEFAULTS[key], ...(row.value as object) };
     const parsed = SCHEMAS[key].safeParse(merged);
     return parsed.success ? (parsed.data as SettingValue<K>) : DEFAULTS[key];
   } catch {

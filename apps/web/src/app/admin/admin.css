@@ -1221,3 +1221,149 @@ details.a-card summary {
 .a-list .a-inline {
   justify-content: space-between;
 }
+
+/* Liste des commandes : actions groupées et pages */
+.a-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-end: 0.75rem;
+}
+
+.a-pick {
+  inline-size: 2rem;
+}
+
+.a-pick input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--color-accent);
+}
+
+.a-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  align-items: center;
+  margin-block: 1rem;
+}
+
+.a-total {
+  font-size: 1.05rem;
+}
+
+/* Bons de préparation (impression) */
+.a-print {
+  max-inline-size: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.a-print-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+
+.a-slip {
+  margin-block-end: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #b9aca2;
+  border-radius: 10px;
+  background: #fff;
+  break-inside: avoid;
+}
+
+.a-slip header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.a-slip h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.a-slip table {
+  inline-size: 100%;
+  margin-block: 1rem;
+  border-collapse: collapse;
+}
+
+.a-slip th,
+.a-slip td {
+  padding: 0.4rem;
+  border-block-end: 1px solid #ddd;
+  text-align: start;
+}
+
+.a-slip-total {
+  font-size: 1.15rem;
+}
+
+@media print {
+  body.admin {
+    background: #fff;
+  }
+
+  .a-print-bar {
+    display: none;
+  }
+
+  .a-slip {
+    border: 0;
+    break-after: page;
+  }
+}
+
+.a-bad {
+  color: #8a1c12;
+  font-weight: 700;
+}
+
+/* Alertes du tableau de bord */
+.a-alerts ul {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.a-alert {
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border-inline-start: 5px solid #d48a00;
+  background: #fdf3dd;
+}
+
+.a-alert-danger {
+  border-inline-start-color: #c0392b;
+  background: #fbe5e2;
+}
+
+.a-qr svg {
+  display: block;
+  inline-size: 200px;
+  block-size: 200px;
+  margin-block: 0.75rem;
+  background: #fff;
+}
+
+.a-codes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+}

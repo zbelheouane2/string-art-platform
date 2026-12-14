@@ -113,3 +113,54 @@ Moyen à partir de 20 points, élevé à partir de 50. Les numéros comparés so
 - **Telegram** (administrateur) : jeton du bot (@BotFather) et identifiant de la discussion (@userinfobot ; un groupe commence par -), avec un message d'essai. Le jeton n'est jamais réaffiché en entier.
 - **Contenu** : « Nouvelle commande DK-… », montant, wilaya, articles et niveau de risque, avec le lien vers la fiche. Jamais le nom ni le téléphone du client. Envoyé après la réponse au client (`after`), sans jamais bloquer ni faire échouer la commande (`src/lib/notify/adminAlerts.ts`, `newOrder.ts`).
 - Cases « Chaque nouvelle commande » et « Les alertes automatiques » pour choisir quoi recevoir.
+
+## Commande saisie à la main (`/admin/commandes/nouvelle`)
+
+Bouton « Nouvelle commande » dans Commandes (administrateur et employé), pour une commande reçue par WhatsApp, Instagram, Facebook, TikTok, téléphone ou en direct (`Order.source`, « site » pour le site).
+
+- Mêmes prix, options et grille de livraison que le site (`checkoutOptions`), paiement à la livraison. Frais : la grille, sinon le montant saisi, sinon « à confirmer ».
+- « Déjà confirmée avec le client » (cochée par défaut) : la commande passe tout de suite à Confirmée et le stock est retiré.
+- Ligne envoyée dans la Google Sheet (la note commence par l'origine, ex. « [Instagram] »), journal « Nouvelle commande » avec l'auteur et l'origine. Pas de notification (c'est l'équipe qui l'a saisie).
+- L'origine apparaît dans la liste et dans Statistiques → Origine des commandes.
+
+## Actions groupées, bons de préparation, pages
+
+- Liste des commandes par **pages de 50** (« Plus récentes / Plus anciennes »), filtres et recherche gardés.
+- Cases à cocher : **« Passer à… »** change l'état de toutes les commandes cochées (100 au plus), avec les mêmes effets qu'à l'unité (stock, colonne Statut de la Google Sheet, journal ; `src/lib/admin/orderStatus.ts`).
+- **« Imprimer les bons de préparation »** ouvre `/admin/commandes/imprimer` : un bon par page (destinataire, téléphone, adresse, livraison, articles à cocher, montant à encaisser).
+
+## Statistiques enrichies
+
+- **Confirmation et retours par wilaya** (20 wilayas les plus commandeuses ; retours en rouge à partir de 20 %).
+- **Origine des commandes** (site, Instagram, WhatsApp…), avec les montants.
+- **Ventes récupérées par les relances** : commandes non terminées relancées puis passées.
+- **Marge estimée** : ventes hors livraison moins le coût des articles, saisi en bas de la page (« Coût des articles », réglage `costs`, jamais affiché sur le site). Rien n'est calculé tant qu'un article vendu n'a pas de coût.
+
+## Alertes automatiques
+
+Vérifiées toutes les 30 minutes (lancées par `/api/health`, `src/lib/admin/alerts.ts` et `alertsData.ts`), affichées en haut du tableau de bord et envoyées sur les téléphones et Telegram (case « Les alertes automatiques » de la page Notifications). Seuils dans `commerce.alerts` (`src/config/commerce.ts`) :
+
+- stock bas (5 articles ou moins) ou rupture ;
+- code promo presque épuisé (80 % de son plafond) ou épuisé ;
+- chute des commandes du site (en 24 h, 30 % ou moins de la moyenne des 14 jours précédents, pour une boutique à 2 commandes par jour au moins) ;
+- commandes jamais arrivées dans la Google Sheet ;
+- commandes à confirmer depuis plus de 24 h.
+
+Une même alerte n'est renvoyée qu'après 24 h (réglage `alertState`). L'employé ne voit que les alertes de stock et de commandes.
+
+## Portraits des clients (`/admin/portraits`)
+
+- Dans la fiche commande, **« Relier le code »** : le code d'activation glissé dans le colis (vérifié, refusé s'il est déjà relié à une autre commande). L'étape du client s'affiche : code pas encore utilisé, activé, portrait choisi, tissage en cours (en %), terminé.
+- **« Demander un avis sur WhatsApp »** dès que la commande est livrée ou le portrait terminé, tant que le client n'a pas laissé d'avis : message dans sa langue avec le lien de la page Suivre ma commande (où l'avis se dépose).
+- La page Portraits des clients montre les codes activés sur 90 jours, par étape, et signale « Avis à demander ».
+
+## Double vérification du propriétaire (`/admin/securite`)
+
+Réservée à la connexion « admin » (`src/lib/admin/totp.ts`, TOTP RFC 6238, sans dépendance).
+
+1. « Activer la double vérification » : scanner le QR code avec Google Authenticator, Microsoft Authenticator ou 2FAS, puis taper le code à 6 chiffres.
+2. 8 **codes de secours** à usage unique sont affichés une seule fois (gardés en empreinte SHA-256).
+3. Ensuite, la page de connexion demande le « Code de vérification » : le code de l'application, ou un code de secours. Un code faux compte comme un essai raté (5 par quart d'heure).
+4. Désactiver ou recréer les codes de secours demande un code de l'application.
+
+Si la base ne répond pas, la connexion du propriétaire échoue au lieu de sauter la vérification. **Téléphone et codes de secours perdus** : supprimer la ligne `ownerTotp` de la table `Setting` sur le serveur.

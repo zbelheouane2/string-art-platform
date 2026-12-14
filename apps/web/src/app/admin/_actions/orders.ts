@@ -6,10 +6,13 @@ import { WILAYAS } from "@/config/wilayas";
 import { requireAdmin } from "@/lib/admin/auth";
 import { audit, go, str } from "@/lib/admin/actionHelpers";
 import { isErasedAddress } from "@/lib/admin/erasure";
+import { createManualOrder } from "@/lib/admin/manualOrder";
 import { orderTotals } from "@/lib/admin/orderEdit";
+import { changeOrderStatus, ORDER_STATUSES } from "@/lib/admin/orderStatus";
 import { orderPhones } from "@/lib/admin/riskData";
 import { db } from "@/lib/db";
 import { normalizeDzPhone, normalizeIntlPhone } from "@/lib/orderSchema";
+import { parseCode } from "@/lib/codes";
 
 const NUMBER_RE = /^DK-[0-9A-Z]{6}$/;
 const page = (number: string) => `/admin/commandes/${number}`;
@@ -154,4 +157,85 @@ export async function updateOrderAction(form: FormData): Promise<void> {
   await audit(me.actor, "order.edit", number, { fields: changed, totalMinor: totals.totalMinor, deliveryFeeMinor: feeMinor });
   const sheet = order.sheetSentAt ? " Pensez à corriger aussi la ligne dans la Google Sheet." : "";
   go(back, { ok: `Commande modifiée (${changed.join(", ")}).${sheet}` });
+}
+
+/* ---------------- Saisie manuelle ---------------- */
+
+/** Commande reçue hors du site (WhatsApp, Instagram, téléphone…). Renvoie l'erreur à afficher, ou ouvre la fiche créée. */
+export async function createManualOrderAction(_: string | null, form: FormData): Promise<string | null> {
+  const me = await requireAdmin("orders");
+  const options = form
+    .getAll("option")
+    .map(String)
+    .map((slug) => ({ slug: slug.slice(0, 40), quantity: Number(form.get(`opt_${slug.slice(0, 40)}`) ?? 0) }));
+  const r = await createManualOrder(
+    {
+      fullName: str(form, "fullName", 200),
+      phone: str(form, "phone", 40),
+      wilaya: str(form, "wilaya", 4),
+      commune: str(form, "commune", 200),
+      note: str(form, "note", 1000),
+      delivery: str(form, "delivery", 60),
+      quantity: str(form, "quantity", 4),
+      options,
+      fee: str(form, "fee", 20),
+      source: str(form, "source", 20) as never,
+      confirmed: form.get("confirmed") === "on",
+    },
+    me.actor,
+  );
+  if (!r.ok) return r.error;
+  go(page(r.number), { ok: `Commande ${r.number} enregistrée.` });
+  return null;
+}
+
+/* ---------------- Actions groupées ---------------- */
+
+/** Change l'état de plusieurs commandes cochées dans la liste (stock et Google Sheet suivent, comme à l'unité). */
+export async function bulkStatusAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("orders");
+  const back = String(form.get("back") ?? "");
+  const list = back.startsWith("/admin/commandes?") || back === "/admin/commandes" ? back : "/admin/commandes";
+  const numbers = [...new Set(form.getAll("n").map(String))].filter((n) => NUMBER_RE.test(n)).slice(0, 100);
+  const status = z.enum(ORDER_STATUSES).safeParse(form.get("bulkStatus"));
+  if (numbers.length === 0) go(list, { erreur: "Cochez au moins une commande." });
+  if (!status.success) go(list, { erreur: "Choisissez le nouvel état." });
+  let changed = 0;
+  for (const n of numbers) if ((await changeOrderStatus(n, status.data!, me.actor)) === "ok") changed++;
+  go(list, { ok: `${changed} commande(s) passée(s) à « ${STATUS_LABEL[status.data!]} ».` });
+}
+
+const STATUS_LABEL: Record<string, string> = { PENDING: "À confirmer", CONFIRMED: "Confirmée", SHIPPED: "Expédiée", DELIVERED: "Livrée", CANCELLED: "Annulée", RETURNED: "Retournée" };
+
+/* ---------------- Code d'activation du colis ---------------- */
+
+/** Relie le code glissé dans le colis à la commande : l'admin suit ensuite le portrait du client. */
+export async function linkCodeAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("orders");
+  const number = orderNumberFrom(form);
+  const parsed = parseCode(str(form, "code", 30));
+  if (!parsed.ok) go(page(number), { erreur: "Code d'activation invalide (format XXXX-XXXX, vérifiez chaque caractère)." });
+  const code = parsed.ok ? parsed.code : "";
+  const [ac, order] = await Promise.all([
+    db().activationCode.findUnique({ where: { code }, include: { orderItem: { include: { order: { select: { number: true } } } } } }),
+    db().order.findUnique({ where: { number }, include: { items: { include: { product: true } } } }),
+  ]);
+  if (!order) go("/admin/commandes", { erreur: "Commande introuvable." });
+  if (!ac) go(page(number), { erreur: `Le code ${code} n'existe pas dans la base (Codes d'activation).` });
+  if (ac!.orderItem && ac!.orderItem.order.number !== number) go(page(number), { erreur: `Le code ${code} est déjà relié à la commande ${ac!.orderItem.order.number}.` });
+  const kit = order!.items.find((i) => i.product.kind === "KIT");
+  if (!kit) go(page(number), { erreur: "Cette commande n'a pas de kit." });
+  await db().activationCode.update({ where: { code }, data: { orderItemId: kit!.id } });
+  await audit(me.actor, "order.code_linked", number, { code });
+  go(page(number), { ok: `Code ${code} relié à la commande.` });
+}
+
+export async function unlinkCodeAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("orders");
+  const number = orderNumberFrom(form);
+  const code = str(form, "code", 20);
+  const done = await db().activationCode.updateMany({ where: { code, orderItem: { order: { number } } }, data: { orderItemId: null } });
+  if (done.count === 0) go(page(number), { erreur: "Code introuvable sur cette commande." });
+  await audit(me.actor, "order.code_unlinked", number, { code });
+  go(page(number), { ok: `Code ${code} détaché de la commande.` });
 }

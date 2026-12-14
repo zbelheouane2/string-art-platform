@@ -85,3 +85,20 @@ export const notificationsSchema = z.object({
   lastTelegramTestOk: z.boolean().nullable(),
 });
 export type NotificationSettings = z.infer<typeof notificationsSchema>;
+
+/** Coût d'achat ou de fabrication par article (slug → unité mineure), pour la marge des statistiques. */
+export const costsSchema = z.record(z.string().max(40), z.number().int().min(0).max(100_000_000));
+export type Costs = z.infer<typeof costsSchema>;
+
+/** Alertes déjà envoyées (clé → date) : évite de renvoyer la même toutes les 30 minutes. */
+export const alertStateSchema = z.object({ sent: z.record(z.string().max(120), z.string()) });
+export type AlertState = z.infer<typeof alertStateSchema>;
+
+/** Double vérification du propriétaire (TOTP) : secret, activation et codes de secours (empreintes). */
+export const ownerTotpSchema = z.object({
+  secret: z.string().max(64),
+  enabled: z.boolean(),
+  recovery: z.array(z.string().length(64)).max(10),
+  enabledAt: z.string().nullable(),
+});
+export type OwnerTotp = z.infer<typeof ownerTotpSchema>;

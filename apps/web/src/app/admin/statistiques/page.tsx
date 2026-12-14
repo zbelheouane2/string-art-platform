@@ -1,24 +1,48 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
-import { computeStats } from "@/lib/admin/statsCalc";
+import { computeDetailStats, computeStats } from "@/lib/admin/statsCalc";
+import { SOURCE_FR } from "@/lib/admin/sourceLabels";
+import { getSetting } from "@/lib/settings";
+import { saveCostsAction } from "../_actions/catalog";
 import { wilayaName } from "@/config/wilayas";
 import { db } from "@/lib/db";
-import { AdminShell, STATUS_FR, da } from "../AdminShell";
+import { AdminShell, Flash, STATUS_FR, da } from "../AdminShell";
 
 export const dynamic = "force-dynamic";
 
 const PERIODS = [7, 30, 90, 365] as const;
 
 /** Statistiques simples : ventes, panier moyen, jours, wilayas, articles, codes promo. */
-export default async function StatsPage({ searchParams }: { searchParams: Promise<{ jours?: string }> }) {
+export default async function StatsPage({ searchParams }: { searchParams: Promise<{ jours?: string; ok?: string; erreur?: string }> }) {
   await requireAdmin("stats");
-  const j = Number((await searchParams).jours);
+  const sp = await searchParams;
+  const j = Number(sp.jours);
   const days = (PERIODS as readonly number[]).includes(j) ? j : 30;
   const since = new Date(Date.now() - days * 86_400_000);
   const rows = await db().order.findMany({
     where: { createdAt: { gte: since } },
-    select: { status: true, totalMinor: true, createdAt: true, promoCode: true, shippingAddress: true, items: { select: { quantity: true, product: { select: { kind: true, names: true } } } } },
+    select: { status: true, totalMinor: true, createdAt: true, promoCode: true, shippingAddress: true, source: true, deliveryFeeMinor: true, items: { select: { quantity: true, product: { select: { kind: true, names: true, slug: true } } } } },
   });
+  const [costs, products, recovered] = await Promise.all([
+    getSetting("costs"),
+    db().product.findMany({ where: { active: true }, orderBy: { kind: "desc" }, select: { slug: true, names: true } }),
+    // Relances WhatsApp devenues commandes sur la période.
+    db().checkoutLead.findMany({ where: { status: "ORDERED", contactedAt: { not: null, gte: since }, orderNumber: { not: null } }, select: { orderNumber: true } }),
+  ]);
+  const recoveredOrders = recovered.length
+    ? await db().order.findMany({ where: { number: { in: recovered.map((r) => r.orderNumber!) }, status: { notIn: ["CANCELLED", "RETURNED"] } }, select: { totalMinor: true } })
+    : [];
+  const x = computeDetailStats(
+    rows.map((o) => ({
+      status: o.status,
+      totalMinor: o.totalMinor,
+      wilaya: String((o.shippingAddress as { wilaya?: string }).wilaya ?? ""),
+      source: o.source,
+      feeMinor: o.deliveryFeeMinor,
+      items: o.items.map((i) => ({ slug: i.product.slug, quantity: i.quantity })),
+    })),
+    costs,
+  );
   const s = computeStats(
     rows.map((o) => ({
       status: o.status,
@@ -34,6 +58,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const ga = !!process.env.NEXT_PUBLIC_GA4_ID;
   return (
     <AdminShell title="Statistiques" current="/admin/statistiques" lead="Montants sans les commandes annulées ou retournées.">
+      <Flash ok={sp.ok} error={sp.erreur} />
       <nav className="a-filters" aria-label="Période">
         {PERIODS.map((p) => (
           <Link key={p} href={`/admin/statistiques?jours=${p}`} aria-current={days === p ? "page" : undefined}>
@@ -76,12 +101,81 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         </p>
       </section>
 
+      <section className="a-card">
+        <h2>Confirmation et retours par wilaya</h2>
+        <p className="a-muted a-small">Confirmées : parmi les commandes traitées, celles qui n&apos;ont pas été annulées. Retours : parmi les colis partis, ceux revenus. Une wilaya avec beaucoup de retours mérite un appel de confirmation plus soigné.</p>
+        {x.wilayas.length === 0 ? (
+          <p className="a-muted">Rien sur la période.</p>
+        ) : (
+          <div className="a-table-wrap">
+            <table className="a-table">
+              <thead>
+                <tr>
+                  <th>Wilaya</th>
+                  <th className="a-num">Commandes</th>
+                  <th className="a-num">Confirmées</th>
+                  <th className="a-num">Retours</th>
+                </tr>
+              </thead>
+              <tbody>
+                {x.wilayas.slice(0, 20).map((w) => (
+                  <tr key={w.wilaya}>
+                    <td>
+                      {w.wilaya} - {wilayaName(w.wilaya, "fr") ?? ""}
+                    </td>
+                    <td className="a-num">{w.orders}</td>
+                    <td className="a-num">{w.confirmRate === null ? "—" : `${w.confirmRate} %`}</td>
+                    <td className={`a-num${(w.returnRate ?? 0) >= 20 ? " a-bad" : ""}`}>{w.returnRate === null ? "—" : `${w.returnRate} %`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <ul className="a-stats">
+        <li>
+          <span>Ventes récupérées par les relances</span>
+          <strong>{recoveredOrders.length}</strong>
+          <span className="a-muted a-small">{da(recoveredOrders.reduce((s, o) => s + o.totalMinor, 0))}</span>
+        </li>
+        <li>
+          <span>Ventes hors livraison</span>
+          <strong>{da(x.salesMinor)}</strong>
+        </li>
+        <li>
+          <span>Marge estimée</span>
+          <strong>{x.marginMinor === null ? "—" : da(x.marginMinor)}</strong>
+          {x.marginMinor === null && <span className="a-muted a-small">Renseignez les coûts ci-dessous</span>}
+        </li>
+      </ul>
+
       <div className="a-two">
+        <StatTable title="Origine des commandes" rows={x.sources.map(([k, v]) => [SOURCE_FR[k] ?? k, `${v.orders} · ${da(v.revenue)}`])} />
         <StatTable title="Articles les plus commandés" rows={s.products.map(([k, v]) => [k, String(v)])} />
         <StatTable title="Wilayas" rows={s.byWilaya.map(([k, v]) => [`${k} - ${wilayaName(k, "fr") ?? ""}`, String(v)])} />
         <StatTable title="États des commandes" rows={s.byStatus.map(([k, v]) => [STATUS_FR[k] ?? k, String(v)])} />
         <StatTable title="Codes promo utilisés" rows={s.byPromo.map(([k, v]) => [k, String(v)])} />
       </div>
+
+      <form action={saveCostsAction} className="a-card a-stack" aria-labelledby="costs-title">
+        <h2 id="costs-title">Coût des articles (pour la marge)</h2>
+        <p className="a-muted a-small">Ce que vous coûte chaque article (achat, fabrication, emballage), en dinars. Jamais affiché sur le site.</p>
+        <div className="a-grid-2">
+          {products.map((p) => (
+            <label key={p.slug} className="a-field">
+              <span>{(p.names as { fr?: string }).fr ?? p.slug}</span>
+              <input name={`cost_${p.slug}`} className="a-input" inputMode="numeric" pattern="\d*" defaultValue={costs[p.slug] === undefined ? "" : String(costs[p.slug] / 100)} placeholder="ex. 1800" />
+            </label>
+          ))}
+        </div>
+        <div>
+          <button type="submit" className="a-btn a-btn-sm">
+            Enregistrer les coûts
+          </button>
+        </div>
+      </form>
 
       <section className="a-card">
         <h2>Visites du site</h2>

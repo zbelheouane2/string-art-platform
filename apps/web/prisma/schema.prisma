@@ -153,6 +153,8 @@ model Order {
   sheetSentAt      DateTime?
   /// Numéro de colis donné par la société de livraison (saisi dans l'admin).
   trackingNumber   String?
+  /// Origine : « site », ou saisie dans l'admin (« whatsapp », « instagram », « facebook », « telephone », « boutique », « autre »).
+  source           String          @default("site") @db.VarChar(20)
   customer         Customer        @relation(fields: [customerId], references: [id])
   market           Market          @relation(fields: [marketId], references: [id])
   deliveryMethod   DeliveryMethod? @relation(fields: [deliveryMethodId], references: [id])

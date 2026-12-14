@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { currentAdmin } from "@/lib/admin/auth";
+import { OWNER_UID, currentAdmin } from "@/lib/admin/auth";
 import { can, ROLE_FR, type Permission } from "@/lib/admin/permissions";
 import { logoutAction } from "./actions";
 import { AdminNavScroll } from "./AdminNavScroll";
 
 /** Menu de l'admin, par rubrique. Chaque entrée n'apparaît qu'aux rôles qui y ont droit. */
-const NAV: { group: string; items: { href: string; label: string; perm: Permission }[] }[] = [
+const NAV: { group: string; items: { href: string; label: string; perm: Permission; ownerOnly?: boolean }[] }[] = [
   {
     group: "Ventes",
     items: [
       { href: "/admin", label: "Tableau de bord", perm: "dashboard" },
       { href: "/admin/commandes", label: "Commandes", perm: "orders" },
       { href: "/admin/relances", label: "Commandes non terminées", perm: "orders" },
+      { href: "/admin/portraits", label: "Portraits des clients", perm: "orders" },
       { href: "/admin/clients", label: "Clients", perm: "customers" },
       { href: "/admin/statistiques", label: "Statistiques", perm: "stats" },
     ],
@@ -44,6 +45,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
       { href: "/admin/notifications", label: "Notifications", perm: "orders" },
       { href: "/admin/google-sheets", label: "Google Sheets", perm: "settings" },
       { href: "/admin/comptes", label: "Comptes", perm: "users" },
+      { href: "/admin/securite", label: "Double vérification", perm: "users", ownerOnly: true },
       { href: "/admin/journal", label: "Journal", perm: "journal" },
     ],
   },
@@ -52,7 +54,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
 export async function AdminShell({ title, current, children, lead }: { title: string; current: string; children: React.ReactNode; lead?: React.ReactNode }) {
   const me = await currentAdmin();
   const role = me?.role ?? "EMPLOYEE";
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.perm)) })).filter((g) => g.items.length > 0);
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.perm) && (!i.ownerOnly || me?.uid === OWNER_UID)) })).filter((g) => g.items.length > 0);
   return (
     <div className="admin-shell">
       <header className="admin-top">

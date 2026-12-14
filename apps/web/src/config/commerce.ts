@@ -43,6 +43,13 @@ export const commerce = {
    * - au plus `maxPerDevicePerHour` nouvelles fiches par appareil (anti-spam).
    */
   leads: { quietMinutes: 20, retentionDays: 30, maxPerDevicePerHour: 10 },
+  /**
+   * Alertes automatiques de l'admin (tableau de bord, téléphones, Telegram) :
+   * stock bas à `lowStock` articles ; code promo presque épuisé à `promoUsedPercent` % ;
+   * commandes à confirmer depuis plus de `pendingHours` heures ; une même alerte
+   * n'est renvoyée qu'après `repeatHours` heures.
+   */
+  alerts: { lowStock: 5, promoUsedPercent: 80, pendingHours: 24, repeatHours: 24, checkEveryMinutes: 30 },
   /** Taille maximale d'une photo envoyée. */
   maxPhotoBytes: 15 * 1024 * 1024,
   acceptedPhotoTypes: ["image/jpeg", "image/png", "image/webp"],

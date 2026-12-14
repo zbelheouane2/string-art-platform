@@ -28,6 +28,9 @@
 - `orderRisk.test.ts` (unitaires) : score de risque (liste noire, retours, annulations, doublons, noms et numéros suspects, commandes livrées), totaux d'une commande corrigée. `adminAlerts.test.ts` : message Telegram, événement désactivé, jeton invalide, Telegram en panne.
 - `fiche-commande.spec.ts` (navigateur) : fiche commande (note interne hors journal, téléphone refusé, frais et quantité corrigés avec total et paiement recalculés, historique, quantités figées après confirmation), doublon en orange puis liste noire en rouge sur toutes les commandes du numéro, 404, page Notifications (manifeste, service worker, clés VAPID jamais affichées, jeton Telegram vérifié et masqué).
 
+- `adminLot2.test.ts` (unitaires) : TOTP (vecteurs de la RFC 6238, tolérance d'horloge, codes de secours), étapes du portrait et message de demande d'avis. `orderRisk.test.ts` couvre aussi les statistiques par wilaya, origine et marge, et les alertes automatiques.
+- `admin-lot2.spec.ts` (navigateur) : commande saisie à la main (téléphone refusé, prix, origine, stock, journal), actions groupées et bons de préparation, pages de 50, statistiques et coûts, alerte de stock bas, code d'activation relié et demande d'avis, double vérification (activation, connexion refusée sans code, code de l'application, code de secours à usage unique, désactivation).
+
 ## Essais visuels
 Photo libre de droits (scikit-image « astronaut », recadrée sur le visage) : portrait reconnaissable, 1 800–2 300 fils, ~0,7–0,9 km de fil, ~1 s de calcul + ~2 s de rendu.
 
