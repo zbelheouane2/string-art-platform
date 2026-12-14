@@ -68,3 +68,20 @@ export function pickAnnouncement(a: Announcement, locale: string, now = new Date
   return { text: a.base[key].trim() || null, hidden: false };
 }
 
+
+/**
+ * Notifications de l'admin : Telegram (bot du propriétaire) et notifications du
+ * téléphone (Web Push, clés VAPID créées au premier passage sur la page).
+ * Les messages ne contiennent jamais le nom ni le téléphone du client.
+ */
+export const notificationsSchema = z.object({
+  telegramEnabled: z.boolean(),
+  telegramToken: z.string().max(100),
+  telegramChatId: z.string().max(40),
+  pushPublicKey: z.string().max(200),
+  pushPrivateKey: z.string().max(100),
+  /** Événements notifiés (nouvelle commande, alertes automatiques). */
+  events: z.object({ newOrder: z.boolean(), alerts: z.boolean() }),
+  lastTelegramTestOk: z.boolean().nullable(),
+});
+export type NotificationSettings = z.infer<typeof notificationsSchema>;

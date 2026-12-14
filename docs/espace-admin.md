@@ -74,3 +74,42 @@ Un code coché « Afficher sur le site » est annoncé par un badge jaune en bas
 - La croix le masque pour ce visiteur (mémorisé dans son navigateur) ; un nouveau code réapparaît.
 - Il se place au-dessus de la barre d'achat et du bandeau de consentement, et n'apparaît pas dans le guide de montage, l'activation et la confirmation de commande.
 - Jamais affichés au client : la note interne et les compteurs d'utilisation.
+
+## Fiche commande (`/admin/commandes/<numéro>`)
+
+Un clic sur le numéro d'une commande ouvre sa fiche (administrateur et employé) :
+
+- **État et actions** : les mêmes boutons que la liste (confirmer sur WhatsApp, n° de colis, suivi, changement d'état), qui reviennent sur la fiche.
+- **Client et livraison**, **articles** et détail du total.
+- **Notes internes** (`OrderNote`) : jamais montrées au client, ni copiées dans le journal. Chacun retire les siennes ; l'administrateur peut retirer toutes celles de la commande.
+- **Modifier la commande** (à confirmer ou confirmée seulement) : nom et téléphone du destinataire, wilaya, commune, note du client, **frais de livraison** (vide = à confirmer). Les **quantités** ne se changent qu'avant confirmation (le stock est retiré à la confirmation ; 0 retire une option, le kit reste à 1 au moins). Le total et le montant du paiement sont recalculés ; la remise déjà accordée est gardée sans dépasser les articles (`src/lib/admin/orderEdit.ts`). Le journal note les champs modifiés, jamais les nouvelles valeurs personnelles. La ligne de la Google Sheet n'est pas corrigée : le message de confirmation le rappelle.
+- **Historique** : création, modifications, changements d'état, colis, notes, liste noire, avec la date et qui l'a fait (lu dans `AuditLog`).
+- **Autres commandes du même numéro** (client ou destinataire).
+
+## Score de risque (paiement à la livraison)
+
+Chaque commande reçoit une pastille **Risque faible / moyen / élevé** dans la liste et sur la fiche, avec ses raisons (`src/lib/admin/risk.ts`, calcul pur et testé). Le score n'empêche jamais une commande : il aide à confirmer d'abord les commandes sûres.
+
+| Signal | Points |
+|---|---|
+| Numéro sur liste noire | élevé d'office |
+| Colis déjà retourné avec ce numéro | +40 chacun (3 au plus) |
+| Commande déjà annulée | +15 chacune (3 au plus) |
+| Autre commande en cours avec ce numéro (3 jours) | +25 |
+| Nom avec chiffres, trop court, lettre répétée, nom de test | +25 |
+| Prénom ou nom seul | +10 |
+| Numéro peu crédible (même chiffre répété, suite) | +30 |
+| 3 kits ou plus | +15 |
+| Commande déjà livrée | −25 chacune (2 au plus) |
+
+Moyen à partir de 20 points, élevé à partir de 50. Les numéros comparés sont ceux de l'acheteur et du destinataire.
+
+**Liste noire** (`BlockedPhone`) : depuis la fiche, « Mettre ce numéro sur liste noire » (raison facultative), puis « Retirer de la liste noire ». Toutes les commandes du numéro passent en rouge. L'effacement des données d'un client (loi 18-07) retire aussi ses notes internes et son numéro de la liste noire.
+
+## Notifications et admin installable (`/admin/notifications`)
+
+- **Application sur l'écran d'accueil** : l'admin a un manifeste (`/admin/manifest.webmanifest`) et un service worker (`/admin/sw.js`, portée `/admin`, sans cache des pages). Android : Chrome → Installer l'application. iPhone : Safari → Partager → Sur l'écran d'accueil (iOS 16.4 ou plus pour les notifications).
+- **Notifications du téléphone** (Web Push) : bouton « Activer les notifications sur cet appareil » (administrateur et employé), liste des appareils, retrait et notification d'essai. Les clés VAPID sont créées au premier passage et gardées dans le réglage `notifications` ; seule la clé publique est envoyée au navigateur. Un appareil désinstallé est retiré automatiquement.
+- **Telegram** (administrateur) : jeton du bot (@BotFather) et identifiant de la discussion (@userinfobot ; un groupe commence par -), avec un message d'essai. Le jeton n'est jamais réaffiché en entier.
+- **Contenu** : « Nouvelle commande DK-… », montant, wilaya, articles et niveau de risque, avec le lien vers la fiche. Jamais le nom ni le téléphone du client. Envoyé après la réponse au client (`after`), sans jamais bloquer ni faire échouer la commande (`src/lib/notify/adminAlerts.ts`, `newOrder.ts`).
+- Cases « Chaque nouvelle commande » et « Les alertes automatiques » pour choisir quoi recevoir.

@@ -1,5 +1,11 @@
 # Historique
 
+## 2026-12-14
+- **Fiche commande détaillée** (demande du propriétaire) : un clic sur le numéro ouvre la fiche avec les notes internes, l'historique (qui a fait quoi et quand), les autres commandes du même numéro et la modification de la commande (destinataire, adresse, note, frais de livraison, quantités avant confirmation, total recalculé). Les commandes « frais à confirmer » peuvent enfin recevoir leur montant.
+- **Score de risque** des commandes payées à la livraison (vert, orange, rouge, avec les raisons) et **liste noire** de numéros.
+- **Admin installable sur le téléphone** et **notifications** de chaque nouvelle commande (téléphone et/ou Telegram), sans nom ni téléphone du client.
+- Migration `20261214124442_order_notes_risk_push` (tables `OrderNote`, `BlockedPhone`, `PushSubscription`). Dépendance `web-push`. Tests : `orderRisk.test.ts`, `adminAlerts.test.ts`, `fiche-commande.spec.ts`.
+
 ## 2026-12-03
 - **Livraison et retours dans la fiche produit Google** (avertissements de la Search Console : « shippingDetails » et « hasMerchantReturnPolicy » manquants dans « offers »). L'offre schema.org du kit indique désormais la livraison en Algérie (pays du marché), des frais « jusqu'à » la wilaya la plus chère de la grille saisie dans l'admin (Livraison), le délai de `policies.deliveryDays`, et la politique de la page Retours et échanges : retour sans frais sous `policies.reportDays` jours. Rien n'est ajouté si la base ne répond pas. Tests : `seo.test.ts`, `seo.spec.ts`.
 

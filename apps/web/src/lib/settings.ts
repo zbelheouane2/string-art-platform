@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { brand } from "@/config/brand";
 import { db } from "@/lib/db";
-import { announcementSchema, contactsSchema, faqSchema, googleSheetSchema, imagesSchema, seoSchema, type Announcement, type Contacts, type FaqSettings, type GoogleSheetSettings, type SeoOverrides } from "./settingsSchemas";
+import { announcementSchema, contactsSchema, faqSchema, googleSheetSchema, imagesSchema, notificationsSchema, seoSchema, type Announcement, type Contacts, type FaqSettings, type GoogleSheetSettings, type NotificationSettings, type SeoOverrides } from "./settingsSchemas";
 
 export * from "./settingsSchemas";
 
@@ -33,9 +33,18 @@ const DEFAULTS = {
   images: {} as Record<string, string>,
   seo: {} as SeoOverrides,
   faq: { hidden: [], extra: [] } as FaqSettings,
+  notifications: {
+    telegramEnabled: false,
+    telegramToken: "",
+    telegramChatId: "",
+    pushPublicKey: "",
+    pushPrivateKey: "",
+    events: { newOrder: true, alerts: true },
+    lastTelegramTestOk: null,
+  } as NotificationSettings,
 };
 
-const SCHEMAS = { announcement: announcementSchema, contacts: contactsSchema, googleSheet: googleSheetSchema, images: imagesSchema, seo: seoSchema, faq: faqSchema };
+const SCHEMAS = { announcement: announcementSchema, contacts: contactsSchema, googleSheet: googleSheetSchema, images: imagesSchema, seo: seoSchema, faq: faqSchema, notifications: notificationsSchema };
 export type SettingKey = keyof typeof DEFAULTS;
 type SettingValue<K extends SettingKey> = (typeof DEFAULTS)[K];
 

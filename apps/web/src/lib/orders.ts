@@ -1,5 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { after } from "next/server";
 import { accessories as accessoryCatalog } from "@/config/catalog";
 import { commerce } from "@/config/commerce";
 import { NOT_SERVED, deliveryFee } from "@/lib/shipping/fee";
@@ -7,6 +8,7 @@ import { CODE_ALPHABET } from "./codes";
 import { db } from "./db";
 import type { ValidOrder } from "./orderSchema";
 import { orderRow, sendOrderToSheet } from "./notify/orderSheet";
+import { notifyNewOrder } from "./notify/newOrder";
 import { paymentProvider } from "./payments";
 import { findPromo, promoUsesByPhone } from "./promo";
 import { promoDiscount, promoMinimumMet } from "./promoRules";
@@ -394,6 +396,13 @@ export async function createOrder(
       meta: { totalMinor: total, payment: input.payment, sheet },
     },
   });
+  // Alerte à l'équipe (Telegram, téléphones) une fois la réponse envoyée au client.
+  const notify = () => notifyNewOrder(order.number);
+  try {
+    after(notify);
+  } catch {
+    void notify();
+  }
   if (sheet === "failed")
     console.error(
       `commande ${order.number} : envoi vers la Google Sheet échoué (commande bien enregistrée en base)`,

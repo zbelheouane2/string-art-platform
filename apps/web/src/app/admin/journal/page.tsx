@@ -1,59 +1,12 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/lib/db";
+import { ACTION_FR, who } from "@/lib/admin/auditLabels";
 import { AdminShell, dateFr } from "../AdminShell";
 
 export const dynamic = "force-dynamic";
 
-/** Libellés lisibles des opérations du journal. */
-const ACTION_FR: Record<string, string> = {
-  "admin.login": "Connexion",
-  "admin.login_failed": "Connexion refusée",
-  "order.created": "Nouvelle commande",
-  "order.status": "État de commande changé",
-  "orders.exported": "Export des commandes",
-  "customers.exported": "Export des clients",
-  "customer.erased": "Données d'un client effacées (à sa demande)",
-  "prices.saved": "Prix modifiés",
-  "products.renamed": "Noms des articles modifiés",
-  "stock.saved": "Stock modifié",
-  "promo.created": "Code promo créé",
-  "promo.enabled": "Code promo activé",
-  "promo.disabled": "Code promo désactivé",
-  "carrier.created": "Société de livraison ajoutée",
-  "carrier.updated": "Société de livraison modifiée",
-  "rates.saved": "Tarifs de livraison modifiés",
-  "rates.imported": "Tarifs de livraison importés",
-  "codes.created": "Codes d'activation créés",
-  "announcement.saved": "Annonce modifiée",
-  "announcement.scheduled": "Message programmé",
-  "announcement.toggled": "Message programmé activé / en pause",
-  "announcement.deleted": "Message programmé supprimé",
-  "content.saved": "Textes modifiés",
-  "faq.saved": "FAQ modifiée",
-  "faq.added": "Question ajoutée à la FAQ",
-  "contacts.saved": "Contacts modifiés",
-  "seo.saved": "Référencement modifié",
-  "image.replaced": "Photo remplacée",
-  "image.reset": "Photo d'origine rétablie",
-  "example.added": "Exemple avant/après ajouté",
-  "review.submitted": "Avis reçu",
-  "portrait.chosen": "Portrait validé par un client",
-  "portraits.purged": "Anciens portraits effacés",
-  "review.approve": "Avis publié",
-  "review.reject": "Avis refusé",
-  "review.delete": "Avis supprimé",
-  "review.added": "Avis ajouté",
-  "user.created": "Compte créé",
-  "user.updated": "Compte modifié",
-  "user.deleted": "Compte supprimé",
-  "settings.google_sheet": "Liaison Google Sheets modifiée",
-  "settings.google_sheet_test": "Liaison Google Sheets testée",
-  "settings.google_sheet_secret": "Nouveau mot secret Google Sheets",
-  "settings.google_sheet_resend": "Commandes renvoyées vers Google Sheets",
-};
 
-const who = (actor: string) => (actor === "admin" ? "Propriétaire" : actor === "system" ? "Site" : actor.replace(/^admin:/, ""));
 
 /** Journal : qui a fait quoi et quand (sans données personnelles). */
 export default async function JournalPage({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {

@@ -4,10 +4,10 @@ import { can } from "@/lib/admin/permissions";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { wilayaName } from "@/config/wilayas";
-import { confirmationLink } from "@/lib/admin/orderConfirmation";
-import { trackingLink } from "@/lib/admin/trackingMessage";
-import { setOrderStatusAction, setTrackingAction } from "../actions";
+import { riskForOrders } from "@/lib/admin/riskData";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
+import { OrderActions } from "../_ui/OrderActions";
+import { RiskBadge } from "../_ui/RiskBadge";
 import { EraseCustomer } from "../_ui/EraseCustomer";
 import { isErasedAddress } from "@/lib/admin/erasure";
 
@@ -39,9 +39,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     where: { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } } },
+    include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } }, _count: { select: { notes: true } } },
   });
-  const carriers = await db().carrier.findMany();
+  const [carriers, risks] = await Promise.all([db().carrier.findMany(), riskForOrders(orders)]);
   const owner = me.uid === OWNER_UID;
   return (
     <AdminShell title="Commandes" current="/admin/commandes">
@@ -92,42 +92,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {orders.map((o) => {
                 const a = o.shippingAddress as Address;
                 const carrier = carriers.find((c) => c.code === o.deliveryMethod?.provider);
-                // Cadeau : on confirme avec l'acheteur (le destinataire ne doit pas forcément savoir).
-                const contact = a.gift ? { fullName: o.customer.fullName, phone: o.customer.phone ?? "" } : { fullName: a.recipient?.fullName ?? "", phone: a.recipient?.phone ?? "" };
-                const waLink =
-                  o.status === "PENDING"
-                    ? confirmationLink({
-                        number: o.number,
-                        locale: o.customer.locale,
-                        ...contact,
-                        items: o.items.map((i) => ({ quantity: i.quantity, names: i.product.names as Record<string, string> })),
-                        totalMinor: o.totalMinor,
-                        currency: o.currency,
-                        deliveryPending: o.deliveryFeeMinor === null,
-                        wilaya: a.wilaya ?? "",
-                        giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
-                      })
-                    : null;
-                // Colis parti : message de suivi (numéro de colis et lien de la société), même destinataire que la confirmation.
-                const trackLink =
-                  o.status === "SHIPPED"
-                    ? trackingLink({
-                        number: o.number,
-                        locale: o.customer.locale,
-                        ...contact,
-                        carrierName: carrier?.name ?? null,
-                        trackingNumber: o.trackingNumber,
-                        trackingUrl: carrier?.trackingUrl ?? null,
-                        cashOnDelivery: o.payments.some((p) => p.paymentMethod.code === "cod"),
-                        giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
-                      })
-                    : null;
+                const risk = risks.get(o.number);
                 return (
                   <tr key={o.id}>
                     <td data-label="Commande">
-                      <strong>{o.number}</strong>
+                      <Link href={`/admin/commandes/${o.number}`} className="a-order-link">
+                        <strong>{o.number}</strong>
+                      </Link>
                       <br />
                       <span className="a-muted">{dateFr(o.createdAt)}</span>
+                      {risk && <RiskBadge risk={risk} />}
+                      {o._count.notes > 0 && <span className="a-tag">{o._count.notes === 1 ? "1 note" : `${o._count.notes} notes`}</span>}
                     </td>
                     <td data-label="Client">
                       {a.recipient?.fullName}
@@ -165,63 +140,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     </td>
                     <td data-label="État">
                       <span className={`a-status a-status-${o.status.toLowerCase()}`}>{STATUS_FR[o.status]}</span>
-                      {o.status === "PENDING" && (
-                        <div className="a-confirm">
-                          {waLink ? (
-                            <a className="a-btn a-btn-sm a-btn-wa" href={waLink} target="_blank" rel="noopener noreferrer">
-                              Confirmer sur WhatsApp
-                            </a>
-                          ) : (
-                            <span className="a-muted">Numéro WhatsApp invalide</span>
-                          )}
-                          <form action={setOrderStatusAction}>
-                            <input type="hidden" name="number" value={o.number} />
-                            <input type="hidden" name="status" value="CONFIRMED" />
-                            <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
-                              Marquer confirmée
-                            </button>
-                          </form>
-                        </div>
-                      )}
-                      {(o.status === "CONFIRMED" || o.status === "SHIPPED") && (
-                        <form action={setTrackingAction} className="a-inline a-tracking">
-                          <input type="hidden" name="number" value={o.number} />
-                          <label className="visually-hidden" htmlFor={`tr-${o.number}`}>
-                            Numéro de colis de {o.number}
-                          </label>
-                          <input id={`tr-${o.number}`} name="tracking" className="a-input a-input-sm" dir="ltr" defaultValue={o.trackingNumber ?? ""} placeholder="N° de colis" maxLength={40} />
-                          <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
-                            Enregistrer
-                          </button>
-                        </form>
-                      )}
-                      {o.status === "SHIPPED" && (
-                        <div className="a-confirm">
-                          {trackLink ? (
-                            <a className="a-btn a-btn-sm a-btn-wa" href={trackLink} target="_blank" rel="noopener noreferrer">
-                              Envoyer le suivi sur WhatsApp
-                            </a>
-                          ) : (
-                            <span className="a-muted">Numéro WhatsApp invalide</span>
-                          )}
-                        </div>
-                      )}
-                      <form action={setOrderStatusAction} className="a-inline">
-                        <input type="hidden" name="number" value={o.number} />
-                        <label className="visually-hidden" htmlFor={`st-${o.number}`}>
-                          État de {o.number}
-                        </label>
-                        <select id={`st-${o.number}`} name="status" defaultValue={o.status} className="a-input a-input-sm">
-                          {Object.entries(STATUS_FR).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="submit" className="a-btn a-btn-sm">
-                          OK
-                        </button>
-                      </form>
+                      <OrderActions order={o} carrier={carrier} back="/admin/commandes" />
                     </td>
                   </tr>
                 );

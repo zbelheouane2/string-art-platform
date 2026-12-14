@@ -158,10 +158,46 @@ model Order {
   deliveryMethod   DeliveryMethod? @relation(fields: [deliveryMethodId], references: [id])
   items            OrderItem[]
   payments         Payment[]
+  notes            OrderNote[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
   @@index([status, createdAt])
+}
+
+/// Note interne d'une commande (jamais montrée au client), écrite dans l'admin.
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  /// Auteur : « admin » ou « admin:<identifiant> ».
+  author    String
+  body      String   @db.VarChar(1000)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+/// Numéro mis sur liste noire dans l'admin (refus de colis, commandes fantaisistes) : signalé en rouge.
+model BlockedPhone {
+  /// Numéro normalisé, comme dans les commandes (« 0555123456 » ou « +33… »).
+  phone     String   @id
+  reason    String?  @db.VarChar(200)
+  createdBy String
+  createdAt DateTime @default(now())
+}
+
+/// Appareil d'un membre de l'admin abonné aux notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// Compte qui a activé l'appareil (« owner » ou identifiant d'AdminUser).
+  adminUid  String
+  label     String?  @db.VarChar(120)
+  lastOkAt  DateTime?
+  createdAt DateTime @default(now())
 }
 
 model OrderItem {

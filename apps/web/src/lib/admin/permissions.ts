@@ -46,6 +46,7 @@ export const EMPLOYEE_SCOPE_FR = [
   "Marquer le stock et les ruptures",
   "Valider ou refuser les avis clients",
   "Modifier l'annonce en haut du site et la FAQ",
+  "Recevoir les notifications de commandes sur son téléphone",
 ];
 export const ADMIN_ONLY_FR = [
   "Prix, codes promo et tarifs de livraison",

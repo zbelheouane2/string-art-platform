@@ -41,6 +41,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
   {
     group: "Réglages",
     items: [
+      { href: "/admin/notifications", label: "Notifications", perm: "orders" },
       { href: "/admin/google-sheets", label: "Google Sheets", perm: "settings" },
       { href: "/admin/comptes", label: "Comptes", perm: "users" },
       { href: "/admin/journal", label: "Journal", perm: "journal" },
