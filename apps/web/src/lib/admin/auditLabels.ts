@@ -62,6 +62,17 @@ export const ACTION_FR: Record<string, string> = {
   "admin.recovery_code_used": "Connexion avec un code de secours",
   "order.code_linked": "Code d'activation relié",
   "order.code_unlinked": "Code d'activation détaché",
+  "order.parcel_created": "Colis créé chez le transporteur",
+  "order.whatsapp_sent": "Message WhatsApp envoyé",
+  "order.whatsapp_reply": "Réponse du client sur WhatsApp",
+  "settings.carrier_api": "Compte API d'une société de livraison modifié",
+  "settings.carrier_api_test": "Compte API d'une société de livraison testé",
+  "settings.carrier_api_cleared": "Identifiants d'une société de livraison effacés",
+  "settings.whatsapp": "WhatsApp Business modifié",
+  "settings.whatsapp_test": "WhatsApp Business testé",
+  "settings.assistant": "Assistant modifié",
+  "assistant.question": "Question posée à l'assistant",
 };
 
-export const who = (actor: string) => (actor === "admin" ? "Propriétaire" : actor === "system" ? "Site" : actor.replace(/^admin:/, ""));
+export const who = (actor: string) =>
+  actor === "admin" ? "Propriétaire" : actor === "system" ? "Site" : actor === "whatsapp" ? "Client (WhatsApp)" : actor.startsWith("transporteur:") ? `Transporteur (${actor.slice(13)})` : actor.replace(/^admin:/, "");

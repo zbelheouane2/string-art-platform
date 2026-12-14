@@ -164,3 +164,34 @@ Réservée à la connexion « admin » (`src/lib/admin/totp.ts`, TOTP RFC 6238, 
 4. Désactiver ou recréer les codes de secours demande un code de l'application.
 
 Si la base ne répond pas, la connexion du propriétaire échoue au lieu de sauter la vérification. **Téléphone et codes de secours perdus** : supprimer la ligne `ownerTotp` de la table `Setting` sur le serveur.
+
+## Comptes à brancher plus tard
+
+Ces trois services attendent l'ouverture d'un compte par le propriétaire. Tout se règle dans l'admin, sans toucher au code ni aux variables d'environnement. Les clés sont gardées dans la table `Setting`, jamais réaffichées (un champ laissé vide garde la valeur enregistrée), jamais écrites dans le journal, et peuvent être effacées d'un clic.
+
+### Sociétés de livraison : création des colis par API (`/admin/livraison/<société>`, carte « Compte API »)
+- Yalidine : « API ID » et « API Token » de l'espace développeur Yalidine. ZR Express : identifiant du compte (« Tenant ») et clé API.
+- Choisir la **wilaya de départ** des colis, cocher « Créer les colis par l'API », puis « Tester la connexion ».
+- Fiche d'une commande confirmée sans numéro de colis : bouton **« Créer le colis chez … »** ; liste des commandes : **« Créer les colis (commandes confirmées) »** sur les commandes cochées (50 au plus). Le numéro de colis est enregistré tout seul.
+- Montant à encaisser : le total si le client paie à la livraison, sinon 0. ZR Express plafonne à 150 000 DA par colis.
+- **Retrait au bureau** : à créer à la main chez la société pour l'instant (il faut choisir le bureau), puis saisir le numéro.
+- **Suivi automatique** : toutes les `commerce.parcelSyncEveryMinutes` minutes (60), le ménage périodique lit l'état des colis en cours. « Livré » passe la commande à Livrée, « Retour » à Retournée, un colis en route passe une commande confirmée à Expédiée. On n'avance que dans ce sens (une commande annulée ou livrée ne bouge plus). Le journal note l'auteur « Transporteur (code) ».
+- Code : `src/lib/shipping/` (`yalidine.ts`, `zrexpress.ts`, `http.ts`, registre `index.ts`), `src/lib/admin/parcelBuild.ts` (fonctions pures), `src/lib/admin/parcels.ts`, actions `src/app/admin/_actions/shipping.ts`.
+- ⚠️ **ZR Express** : la documentation de la nouvelle plateforme (api.zrexpress.app) n'était pas lisible sans compte. Les en-têtes (`X-Tenant`, `X-Api-Key`) sont connus, mais les chemins (`ZR_PATHS`) et les noms de champs (`zrParcelBody`) sont à vérifier à l'ouverture du compte : ils sont regroupés en haut de `zrexpress.ts`. Yalidine suit sa documentation API v1 (`X-API-ID` / `X-API-TOKEN`, `POST /parcels/`, `GET /parcels/<suivi>`).
+
+### WhatsApp Business (`/admin/whatsapp`)
+- API Cloud de Meta : identifiant du numéro (Phone number ID), jeton d'accès permanent (utilisateur système), secret de l'application. Version de l'API : `v23.0` par défaut (réglage `whatsapp.apiVersion`).
+- Deux **modèles** à faire approuver chez Meta (catégorie Utilitaire) : confirmation (`{{1}}` prénom, `{{2}}` n° de commande, `{{3}}` total, deux boutons de réponse rapide « Oui » puis « Annuler ») et suivi (`{{1}}` prénom, `{{2}}` n° de commande, `{{3}}` société, `{{4}}` n° de colis). Langue du modèle choisie selon la langue du client.
+- **Envoi automatique** (à cocher) : demande de confirmation à chaque commande du site, numéro de colis au passage à « Expédiée » (ou dès que le numéro est saisi sur une commande expédiée). Chaque message n'est envoyé qu'une fois par commande. Boutons d'envoi manuel sur la fiche commande.
+- **Webhook** `/api/whatsapp/webhook` : adresse et jeton de vérification affichés sur la page, à coller chez Meta (champ `messages`). Chaque notification est vérifiée (signature `X-Hub-Signature-256`, secret de l'application) ; Meta reçoit sa réponse tout de suite, le traitement suit.
+- Réponse **« Oui »** (bouton ou texte : oui, نعم, ok…) à une demande de confirmation d'une commande à confirmer : la commande passe à Confirmée (stock retiré, journal « Client (WhatsApp) »). « Annuler » ou toute autre réponse devient une **note interne** sur la fiche : l'annulation reste décidée par l'équipe.
+- Table `WhatsAppMessage` (migration `20261214132527_whatsapp_messages`) : message, état de remise (envoyé, reçu, lu, échec) et réponse ; supprimée avec la commande et à l'effacement des données d'un client.
+- Code : `src/lib/notify/whatsappCloud.ts` (fonctions pures), `src/lib/notify/whatsapp.ts`, `src/app/api/whatsapp/webhook/route.ts`, `src/app/admin/_actions/whatsapp.ts`.
+
+### Assistant (`/admin/assistant`, administrateur seulement)
+- Clé API Anthropic (console.anthropic.com > API Keys, crédit prépayé) saisie dans la page ; « Tester la clé » ne pose aucune question (rien de facturé).
+- Modèle `claude-opus-5-5`, réflexion adaptative, profondeur réglable (`low`, `medium` par défaut, `high`). Le **repli côté serveur** (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) est activé : si le modèle décline une question, l'API la repasse à un autre modèle dans le même appel.
+- Cinq **outils en lecture seule** qui ne renvoient que des chiffres agrégés : résumé des ventes, ventes par jour, stock, commandes par wilaya, codes promo. Aucun nom, téléphone ni adresse de client n'est envoyé. L'assistant ne peut rien modifier.
+- API Messages avec une boucle d'outils dans notre serveur (6 tours au plus) plutôt que Managed Agents : les outils lisent notre base, l'échange est court, pas besoin de conteneur hébergé.
+- Le journal note chaque question (« Question posée à l'assistant ») sans son contenu.
+- Code : `src/lib/admin/assistantCore.ts` (boucle et outils, testés), `src/lib/admin/assistant.ts`, `src/app/admin/_actions/assistant.ts`, `src/app/admin/_ui/AssistantChat.tsx`.

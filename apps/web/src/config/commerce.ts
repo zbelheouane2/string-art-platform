@@ -43,6 +43,8 @@ export const commerce = {
    * - au plus `maxPerDevicePerHour` nouvelles fiches par appareil (anti-spam).
    */
   leads: { quietMinutes: 20, retentionDays: 30, maxPerDevicePerHour: 10 },
+  /** Mise à jour automatique de l'état des colis chez les transporteurs ayant un compte API. */
+  parcelSyncEveryMinutes: 60,
   /**
    * Alertes automatiques de l'admin (tableau de bord, téléphones, Telegram) :
    * stock bas à `lowStock` articles ; code promo presque épuisé à `promoUsedPercent` % ;

@@ -20,5 +20,7 @@ export async function changeOrderStatus(number: string, status: OrderStatusCode,
   if (before.status === "CONFIRMED" && status === "CANCELLED") await restoreStock(db(), number);
   await db().auditLog.create({ data: { actor, action: "order.status", target: number, meta: { status, from: before.status } } });
   await syncOrderStatusToSheet(number, status);
+  // Colis parti : message de suivi WhatsApp Business automatique, si activé (sans retarder l'action).
+  if (status === "SHIPPED") void import("@/lib/notify/whatsapp").then((m) => m.autoWhatsapp(number, "tracking")).catch(() => undefined);
   return "ok";
 }

@@ -1367,3 +1367,32 @@ details.a-card summary {
   list-style: none;
   font-size: 1.05rem;
 }
+
+/* Assistant : conversation */
+.a-chat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.a-chat li {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  max-width: 52rem;
+}
+
+.a-chat-q {
+  align-self: flex-end;
+  background: #2a1f1a;
+  color: #fff;
+}
+
+.a-chat-a {
+  align-self: flex-start;
+  background: #f6efe8;
+}

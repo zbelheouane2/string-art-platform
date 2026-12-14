@@ -96,6 +96,7 @@ export async function eraseCustomerData(client: PrismaClient, number: string, no
     const reviews = await tx.customerReview.deleteMany({ where: { orderNumber: { in: numbers } } });
     // Notes internes (elles peuvent citer le client) et numéros sur liste noire : effacés aussi.
     await tx.orderNote.deleteMany({ where: { orderId: { in: orders.map((o) => o.id) } } });
+    await tx.whatsAppMessage.deleteMany({ where: { orderId: { in: orders.map((o) => o.id) } } });
     if (phones.length) await tx.blockedPhone.deleteMany({ where: { phone: { in: phones } } });
     return { ok: true as const, orders: numbers, leads: leads.count, reviews: reviews.count };
   });

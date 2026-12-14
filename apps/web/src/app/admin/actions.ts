@@ -1,5 +1,6 @@
 "use server";
 
+import { autoWhatsapp } from "@/lib/notify/whatsapp";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -113,6 +114,8 @@ export async function setTrackingAction(form: FormData): Promise<void> {
   const done = await db().order.updateMany({ where: { number }, data: { trackingNumber: tracking || null } });
   if (done.count === 0) go(back, { erreur: "Commande introuvable." });
   await audit(me.actor, "order.tracking", number, { tracking: tracking || null });
+  // Numéro saisi après le passage en « Expédiée » : message de suivi automatique, si activé.
+  if (tracking) await autoWhatsapp(number, "tracking");
   go(back.split("?")[0], { ok: tracking ? `Numéro de colis enregistré pour ${number}.` : `Numéro de colis retiré pour ${number}.` });
 }
 

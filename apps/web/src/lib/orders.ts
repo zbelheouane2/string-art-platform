@@ -9,6 +9,7 @@ import { db } from "./db";
 import type { ValidOrder } from "./orderSchema";
 import { orderRow, sendOrderToSheet } from "./notify/orderSheet";
 import { notifyNewOrder } from "./notify/newOrder";
+import { autoWhatsapp } from "./notify/whatsapp";
 import { paymentProvider } from "./payments";
 import { findPromo, promoUsesByPhone } from "./promo";
 import { promoDiscount, promoMinimumMet } from "./promoRules";
@@ -397,7 +398,11 @@ export async function createOrder(
     },
   });
   // Alerte à l'équipe (Telegram, téléphones) une fois la réponse envoyée au client.
-  const notify = () => notifyNewOrder(order.number);
+  // Puis, si activé, message de confirmation WhatsApp Business (modèle approuvé).
+  const notify = async () => {
+    await notifyNewOrder(order.number);
+    await autoWhatsapp(order.number, "confirmation");
+  };
   try {
     after(notify);
   } catch {

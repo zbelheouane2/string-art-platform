@@ -12,15 +12,25 @@ import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../../AdminShell";
 import { EraseCustomer } from "../../_ui/EraseCustomer";
 import { OrderActions, orderContact, type OrderAddress } from "../../_ui/OrderActions";
 import { portraitStates } from "@/lib/admin/portraitData";
+import { getSetting } from "@/lib/settings";
+import { providerFor } from "@/lib/shipping";
+import { createParcelAction } from "../../_actions/shipping";
+import { sendOrderWhatsappAction } from "../../_actions/whatsapp";
+import { whatsappReady } from "@/lib/notify/whatsappCloud";
 import { STAGE_FR, portraitStage, reviewRequestLink, weavingPercent } from "@/lib/admin/portraitFollowUp";
 
 export const dynamic = "force-dynamic";
 
+const WA_STATUS_FR: Record<string, string> = { sent: "envoyé", delivered: "reçu", read: "lu", failed: "échec de remise" };
+
 /** Détail lisible d'une ligne du journal pour l'historique de la commande. */
 function historyDetail(action: string, meta: unknown): string {
-  const m = (meta ?? {}) as { status?: string; fields?: string[]; tracking?: string | null; totalMinor?: number; sheet?: string };
+  const m = (meta ?? {}) as { kind?: string; action?: string; status?: string; fields?: string[]; tracking?: string | null; totalMinor?: number; sheet?: string };
   if (action === "order.status" && m.status) return `→ ${STATUS_FR[m.status] ?? m.status}`;
   if (action === "order.edit" && m.fields) return `${m.fields.join(", ")}${typeof m.totalMinor === "number" ? ` · nouveau total ${da(m.totalMinor)}` : ""}`;
+  if (action === "order.whatsapp_sent") return m.kind === "tracking" ? "suivi du colis" : "demande de confirmation";
+  if (action === "order.whatsapp_reply") return m.action === "confirm" ? "Oui" : m.action === "cancel" ? "Annuler" : "message libre";
+  if (action === "order.parcel_created") return m.tracking ? `n° ${m.tracking}` : "";
   if (action === "order.tracking") return m.tracking ? `n° ${m.tracking}` : "retiré";
   if (action === "order.created" && typeof m.totalMinor === "number") return `${da(m.totalMinor)}${m.sheet === "sent" ? " · envoyée dans la Google Sheet" : m.sheet === "failed" ? " · envoi Google Sheet échoué" : ""}`;
   return "";
@@ -34,7 +44,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!/^DK-[0-9A-Z]{6}$/.test(number)) notFound();
   const o = await db().order.findUnique({
     where: { number },
-    include: { customer: true, deliveryMethod: true, items: { include: { product: true }, orderBy: { unitPriceMinor: "desc" } }, payments: { include: { paymentMethod: true } }, notes: { orderBy: { createdAt: "asc" } } },
+    include: { customer: true, deliveryMethod: true, items: { include: { product: true }, orderBy: { unitPriceMinor: "desc" } }, payments: { include: { paymentMethod: true } }, notes: { orderBy: { createdAt: "asc" } }, whatsappMessages: { orderBy: { createdAt: "asc" } } },
   });
   if (!o) notFound();
   const a = o.shippingAddress as OrderAddress;
@@ -57,6 +67,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     db().customerReview.count({ where: { orderNumber: number } }),
   ]);
   const carrier = carriers.find((c) => c.code === o.deliveryMethod?.provider);
+  const provider = o.deliveryMethod ? providerFor(o.deliveryMethod.provider, (await getSetting("carrierApi"))[o.deliveryMethod.provider]) : null;
+  const canCreateParcel = !!provider && o.status === "CONFIRMED" && !o.trackingNumber && !o.deliveryMethod?.code.endsWith("_desk");
+  const wa = await getSetting("whatsapp");
+  const waKind = erased ? null : o.status === "PENDING" && whatsappReady(wa, "confirmation") ? "confirmation" : o.status === "SHIPPED" && o.trackingNumber && whatsappReady(wa, "tracking") ? "tracking" : null;
   const back = `/admin/commandes/${o.number}`;
   const editable = !erased && (o.status === "PENDING" || o.status === "CONFIRMED");
   const itemsMinor = o.items.reduce((s, i) => s + i.unitPriceMinor * i.quantity, 0);
@@ -76,6 +90,33 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             État : <span className={`a-status a-status-${o.status.toLowerCase()}`}>{STATUS_FR[o.status]}</span>
           </h2>
           <OrderActions order={o} carrier={carrier} back={back} />
+          {canCreateParcel && (
+            <form action={createParcelAction}>
+              <input type="hidden" name="number" value={o.number} />
+              <button type="submit" className="a-btn a-btn-sm">
+                Créer le colis chez {carrier?.name ?? o.deliveryMethod?.provider}
+              </button>
+            </form>
+          )}
+          {waKind && (
+            <form action={sendOrderWhatsappAction}>
+              <input type="hidden" name="number" value={o.number} />
+              <input type="hidden" name="kind" value={waKind} />
+              <button type="submit" className="a-btn a-btn-sm a-btn-wa">
+                {waKind === "confirmation" ? "Envoyer la demande de confirmation (WhatsApp Business)" : "Envoyer le suivi (WhatsApp Business)"}
+              </button>
+            </form>
+          )}
+          {o.whatsappMessages.length > 0 && (
+            <ul className="a-list a-small" aria-label="Messages WhatsApp Business">
+              {o.whatsappMessages.map((m) => (
+                <li key={m.id}>
+                  WhatsApp {m.kind === "tracking" ? "suivi" : "confirmation"} · {dateFr(m.createdAt)} · {WA_STATUS_FR[m.status] ?? m.status}
+                  {m.reply && <> · réponse : {m.reply === "confirm" ? "Oui" : m.reply === "cancel" ? "Annuler" : `« ${m.reply} »`}</>}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {risk && (

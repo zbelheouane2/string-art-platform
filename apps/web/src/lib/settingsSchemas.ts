@@ -102,3 +102,57 @@ export const ownerTotpSchema = z.object({
   enabledAt: z.string().nullable(),
 });
 export type OwnerTotp = z.infer<typeof ownerTotpSchema>;
+
+/**
+ * Comptes API des sociétés de livraison (code de la société → identifiants).
+ * Saisis dans l'admin quand le compte marchand existe ; jamais réaffichés en clair.
+ * Yalidine : apiId = « API ID », apiToken = « API Token ».
+ * ZR Express : apiId = identifiant du compte (« Tenant »), apiToken = clé API.
+ */
+export const carrierApiSchema = z.record(
+  z.string().max(40),
+  z.object({
+    enabled: z.boolean(),
+    apiId: z.string().max(200),
+    apiToken: z.string().max(400),
+    /** Wilaya de départ des colis (code « 16 »…). */
+    fromWilaya: z.string().regex(/^\d{2}$/).or(z.literal("")),
+    lastTestAt: z.string().nullable(),
+    lastTestOk: z.boolean().nullable(),
+    lastSyncAt: z.string().nullable(),
+  }),
+);
+export type CarrierApiSettings = z.infer<typeof carrierApiSchema>;
+export type CarrierApiAccount = CarrierApiSettings[string];
+
+/**
+ * WhatsApp Business (API Cloud de Meta) : envoi automatique des messages de
+ * confirmation et de suivi avec des modèles approuvés, et réception des réponses.
+ */
+export const whatsappSchema = z.object({
+  enabled: z.boolean(),
+  accessToken: z.string().max(600),
+  phoneNumberId: z.string().regex(/^\d{0,30}$/),
+  appSecret: z.string().max(100),
+  /** Jeton de vérification du webhook, créé par le site. */
+  verifyToken: z.string().max(80),
+  apiVersion: z.string().regex(/^v\d{1,2}\.\d$/),
+  templates: z.object({
+    confirmation: z.string().regex(/^[a-z0-9_]{0,512}$/),
+    tracking: z.string().regex(/^[a-z0-9_]{0,512}$/),
+  }),
+  /** Code de langue du modèle chez Meta pour chaque langue du site (« fr », « en_US », « ar »…). */
+  languages: z.object({ fr: z.string().max(10), en: z.string().max(10), ar: z.string().max(10) }),
+  autoConfirmation: z.boolean(),
+  autoTracking: z.boolean(),
+  lastTestOk: z.boolean().nullable(),
+});
+export type WhatsappSettings = z.infer<typeof whatsappSchema>;
+
+/** Assistant de l'admin (Claude) : clé API saisie dans l'admin, jamais réaffichée. */
+export const assistantSchema = z.object({
+  enabled: z.boolean(),
+  apiKey: z.string().max(300),
+  effort: z.enum(["low", "medium", "high"]),
+});
+export type AssistantSettings = z.infer<typeof assistantSchema>;

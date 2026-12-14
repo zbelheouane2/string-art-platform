@@ -161,6 +161,7 @@ model Order {
   items            OrderItem[]
   payments         Payment[]
   notes            OrderNote[]
+  whatsappMessages WhatsAppMessage[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -168,6 +169,27 @@ model Order {
 }
 
 /// Note interne d'une commande (jamais montrée au client), écrite dans l'admin.
+/// Message WhatsApp Business envoyé pour une commande (modèle approuvé par Meta),
+/// avec son état de remise et la réponse du client. Effacé avec la commande.
+model WhatsAppMessage {
+  id        String   @id @default(cuid())
+  /// Identifiant du message chez Meta (« wamid.… »).
+  wamid     String   @unique @db.VarChar(200)
+  orderId   String
+  /// « confirmation » ou « tracking ».
+  kind      String   @db.VarChar(20)
+  /// sent, delivered, read, failed.
+  status    String   @default("sent") @db.VarChar(20)
+  /// Réponse du client : « confirm », « cancel » ou texte libre (tronqué).
+  reply     String?  @db.VarChar(500)
+  actor     String   @db.VarChar(80)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId, createdAt])
+}
+
 model OrderNote {
   id        String   @id @default(cuid())
   orderId   String

@@ -9,6 +9,9 @@ import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
 import { OrderActions } from "../_ui/OrderActions";
 import { RiskBadge } from "../_ui/RiskBadge";
 import { bulkStatusAction } from "../_actions/orders";
+import { bulkCreateParcelsAction } from "../_actions/shipping";
+import { getSetting } from "@/lib/settings";
+import { providerFor } from "@/lib/shipping";
 import { SOURCE_FR } from "@/lib/admin/sourceLabels";
 import { EraseCustomer } from "../_ui/EraseCustomer";
 import { isErasedAddress } from "@/lib/admin/erasure";
@@ -36,6 +39,8 @@ const PER_PAGE = 50;
 /** Commandes (50 par page), filtrables par état, avec actions groupées. Données personnelles visibles ici seulement. */
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ etat?: string; q?: string; page?: string; ok?: string; erreur?: string }> }) {
   const me = await requireAdmin("orders");
+  const carrierAccounts = await getSetting("carrierApi");
+  const parcelsApi = Object.keys(carrierAccounts).some((c) => providerFor(c, carrierAccounts[c]));
   const q = await searchParams;
   const etat = q.etat && q.etat in STATUS_FR ? q.etat : undefined;
   const search = (q.q ?? "").trim().slice(0, 60);
@@ -115,6 +120,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <button type="submit" className="a-btn a-btn-sm a-btn-ghost" formAction="/admin/commandes/imprimer" formMethod="get" formTarget="_blank">
             Imprimer les bons de préparation
           </button>
+          {parcelsApi && (
+            <button type="submit" className="a-btn a-btn-sm a-btn-ghost" formAction={bulkCreateParcelsAction}>
+              Créer les colis (commandes confirmées)
+            </button>
+          )}
         </form>
         <div className="a-table-wrap">
           <table className="a-table a-table-cards">

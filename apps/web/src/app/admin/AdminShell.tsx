@@ -15,6 +15,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
       { href: "/admin/portraits", label: "Portraits des clients", perm: "orders" },
       { href: "/admin/clients", label: "Clients", perm: "customers" },
       { href: "/admin/statistiques", label: "Statistiques", perm: "stats" },
+      { href: "/admin/assistant", label: "Assistant", perm: "stats" },
     ],
   },
   {
@@ -44,6 +45,7 @@ const NAV: { group: string; items: { href: string; label: string; perm: Permissi
     items: [
       { href: "/admin/notifications", label: "Notifications", perm: "orders" },
       { href: "/admin/google-sheets", label: "Google Sheets", perm: "settings" },
+      { href: "/admin/whatsapp", label: "WhatsApp Business", perm: "settings" },
       { href: "/admin/comptes", label: "Comptes", perm: "users" },
       { href: "/admin/securite", label: "Double vérification", perm: "users", ownerOnly: true },
       { href: "/admin/journal", label: "Journal", perm: "journal" },

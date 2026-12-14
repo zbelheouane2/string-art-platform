@@ -18,6 +18,7 @@
     "rates:import": "tsx scripts/import-rates.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "exceljs": "4.4.0",
