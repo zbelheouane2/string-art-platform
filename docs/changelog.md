@@ -1,5 +1,19 @@
 # Historique
 
+## 2026-12-14
+- **Comptes à brancher plus tard** (demande du propriétaire : « je n'ai pas encore de compte confirmé ») : écrans de réglage prêts pour **Yalidine / ZR Express** (création des colis depuis l'admin, à l'unité ou groupée, et mise à jour automatique Livrée / Retournée), **WhatsApp Business** (demande de confirmation et suivi envoyés automatiquement, « Oui » du client qui confirme la commande) et l'**assistant** (questions sur les ventes et le stock, clé API Anthropic). Les clés se saisissent dans l'admin et ne sont jamais réaffichées. Chemins de l'API ZR Express à vérifier à l'ouverture du compte.
+- Migration `20261214132527_whatsapp_messages` (table `WhatsAppMessage`). Dépendance `@anthropic-ai/sdk`. Tests : `carriers.test.ts`, `whatsappCloud.test.ts`, `assistant.test.ts`, `admin-lot3.spec.ts`.
+- **Fiche commande détaillée** (demande du propriétaire) : un clic sur le numéro ouvre la fiche avec les notes internes, l'historique (qui a fait quoi et quand), les autres commandes du même numéro et la modification de la commande (destinataire, adresse, note, frais de livraison, quantités avant confirmation, total recalculé). Les commandes « frais à confirmer » peuvent enfin recevoir leur montant.
+- **Score de risque** des commandes payées à la livraison (vert, orange, rouge, avec les raisons) et **liste noire** de numéros.
+- **Admin installable sur le téléphone** et **notifications** de chaque nouvelle commande (téléphone et/ou Telegram), sans nom ni téléphone du client.
+- **Saisie manuelle des commandes** (WhatsApp, Instagram, téléphone…), **actions groupées**, **bons de préparation** à imprimer, liste par pages de 50.
+- **Statistiques** : confirmation et retours par wilaya, origine des commandes, ventes récupérées par les relances, marge estimée (coûts saisis dans l'admin).
+- **Alertes automatiques** (stock, codes promo, chute des commandes, Google Sheet, commandes en attente) sur le tableau de bord, les téléphones et Telegram.
+- **Suivi des portraits** (code du colis relié à la commande, étape du client) et demande d'avis sur WhatsApp au bon moment.
+- **Double vérification** de la connexion du propriétaire (application d'authentification, codes de secours).
+- Migration `20261214130033_order_source` (colonne `Order.source`). Dépendance `qrcode`. Tests : `adminLot2.test.ts`, `admin-lot2.spec.ts`.
+- Migration `20261214124442_order_notes_risk_push` (tables `OrderNote`, `BlockedPhone`, `PushSubscription`). Dépendance `web-push`. Tests : `orderRisk.test.ts`, `adminAlerts.test.ts`, `fiche-commande.spec.ts`.
+
 ## 2026-12-03
 - **Livraison et retours dans la fiche produit Google** (avertissements de la Search Console : « shippingDetails » et « hasMerchantReturnPolicy » manquants dans « offers »). L'offre schema.org du kit indique désormais la livraison en Algérie (pays du marché), des frais « jusqu'à » la wilaya la plus chère de la grille saisie dans l'admin (Livraison), le délai de `policies.deliveryDays`, et la politique de la page Retours et échanges : retour sans frais sous `policies.reportDays` jours. Rien n'est ajouté si la base ne répond pas. Tests : `seo.test.ts`, `seo.spec.ts`.
 

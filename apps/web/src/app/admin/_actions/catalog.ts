@@ -3,6 +3,7 @@
 import { requireAdmin } from "@/lib/admin/auth";
 import { audit, go, refreshSite } from "@/lib/admin/actionHelpers";
 import { db } from "@/lib/db";
+import { saveSetting } from "@/lib/settings";
 
 const PAGE = "/admin/stock";
 
@@ -43,4 +44,20 @@ export async function saveNamesAction(form: FormData): Promise<void> {
   await audit(me.actor, "products.renamed", "catalogue");
   refreshSite();
   go("/admin/prix", { ok: "Noms enregistrés." });
+}
+
+/** Coût de chaque article (statistiques : marge estimée). Vide = coût inconnu. */
+export async function saveCostsAction(form: FormData): Promise<void> {
+  const me = await requireAdmin("stats");
+  const products = await db().product.findMany({ select: { slug: true, names: true } });
+  const costs: Record<string, number> = {};
+  for (const p of products) {
+    const raw = String(form.get(`cost_${p.slug}`) ?? "").replace(/\s/g, "");
+    if (raw === "") continue;
+    if (!/^\d{1,7}$/.test(raw)) go("/admin/statistiques", { erreur: `Coût invalide pour « ${(p.names as { fr?: string }).fr ?? p.slug} » : un montant en dinars.` });
+    costs[p.slug] = Number(raw) * 100;
+  }
+  await saveSetting("costs", costs, me.actor);
+  await audit(me.actor, "costs.saved", "catalogue", { products: Object.keys(costs).length });
+  go("/admin/statistiques", { ok: "Coûts enregistrés : la marge est calculée avec ces montants." });
 }

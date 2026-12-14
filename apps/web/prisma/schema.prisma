@@ -153,15 +153,75 @@ model Order {
   sheetSentAt      DateTime?
   /// Numéro de colis donné par la société de livraison (saisi dans l'admin).
   trackingNumber   String?
+  /// Origine : « site », ou saisie dans l'admin (« whatsapp », « instagram », « facebook », « telephone », « boutique », « autre »).
+  source           String          @default("site") @db.VarChar(20)
   customer         Customer        @relation(fields: [customerId], references: [id])
   market           Market          @relation(fields: [marketId], references: [id])
   deliveryMethod   DeliveryMethod? @relation(fields: [deliveryMethodId], references: [id])
   items            OrderItem[]
   payments         Payment[]
+  notes            OrderNote[]
+  whatsappMessages WhatsAppMessage[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
   @@index([status, createdAt])
+}
+
+/// Note interne d'une commande (jamais montrée au client), écrite dans l'admin.
+/// Message WhatsApp Business envoyé pour une commande (modèle approuvé par Meta),
+/// avec son état de remise et la réponse du client. Effacé avec la commande.
+model WhatsAppMessage {
+  id        String   @id @default(cuid())
+  /// Identifiant du message chez Meta (« wamid.… »).
+  wamid     String   @unique @db.VarChar(200)
+  orderId   String
+  /// « confirmation » ou « tracking ».
+  kind      String   @db.VarChar(20)
+  /// sent, delivered, read, failed.
+  status    String   @default("sent") @db.VarChar(20)
+  /// Réponse du client : « confirm », « cancel » ou texte libre (tronqué).
+  reply     String?  @db.VarChar(500)
+  actor     String   @db.VarChar(80)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId, createdAt])
+}
+
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  /// Auteur : « admin » ou « admin:<identifiant> ».
+  author    String
+  body      String   @db.VarChar(1000)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+/// Numéro mis sur liste noire dans l'admin (refus de colis, commandes fantaisistes) : signalé en rouge.
+model BlockedPhone {
+  /// Numéro normalisé, comme dans les commandes (« 0555123456 » ou « +33… »).
+  phone     String   @id
+  reason    String?  @db.VarChar(200)
+  createdBy String
+  createdAt DateTime @default(now())
+}
+
+/// Appareil d'un membre de l'admin abonné aux notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// Compte qui a activé l'appareil (« owner » ou identifiant d'AdminUser).
+  adminUid  String
+  label     String?  @db.VarChar(120)
+  lastOkAt  DateTime?
+  createdAt DateTime @default(now())
 }
 
 model OrderItem {

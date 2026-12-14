@@ -1061,3 +1061,338 @@ details.a-card summary {
   background: #a3261a;
   color: #fff !important;
 }
+
+/* Fiche commande : risque, notes, historique */
+.a-order-link {
+  color: inherit;
+}
+
+.a-risk {
+  display: inline-block;
+  margin-block: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.a-risk-low {
+  background: #d8f0e1;
+  color: #145a32;
+}
+
+.a-risk-medium {
+  background: #fdecc8;
+  color: #6b4500;
+}
+
+.a-risk-high {
+  background: #fbd9d5;
+  color: #8a1c12;
+}
+
+.a-risk-why {
+  font-weight: 400;
+}
+
+.a-order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 1.25rem;
+}
+
+.a-risk-card {
+  border-inline-start: 6px solid #2e8b57;
+}
+
+.a-risk-card-medium {
+  border-inline-start-color: #d48a00;
+}
+
+.a-risk-card-high {
+  border-inline-start-color: #c0392b;
+}
+
+.a-reasons,
+.a-history {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.a-dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+
+.a-dl dt {
+  font-weight: 600;
+  color: #6b5d54;
+}
+
+.a-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.a-table-compact td,
+.a-table-compact th {
+  padding-block: 0.4rem;
+}
+
+.a-table-compact .a-num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.a-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.a-notes li {
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: #fbf6f1;
+}
+
+.a-note-body {
+  margin: 0 0 0.2rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.a-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.a-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.9rem 1.25rem;
+}
+
+.a-field-inline {
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  align-items: center;
+}
+
+.a-edit-form {
+  margin-block-start: 1rem;
+}
+
+.a-status-shipped {
+  background: #dbe8fb;
+  color: #1d4485;
+}
+
+.a-status-delivered {
+  background: #c9ecd6;
+  color: #0f4a28;
+}
+
+.a-status-cancelled,
+.a-status-returned {
+  background: #f1e1de;
+  color: #7a2a20;
+}
+
+.a-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.a-list .a-inline {
+  justify-content: space-between;
+}
+
+/* Liste des commandes : actions groupées et pages */
+.a-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-end: 0.75rem;
+}
+
+.a-pick {
+  inline-size: 2rem;
+}
+
+.a-pick input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--color-accent);
+}
+
+.a-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  align-items: center;
+  margin-block: 1rem;
+}
+
+.a-total {
+  font-size: 1.05rem;
+}
+
+/* Bons de préparation (impression) */
+.a-print {
+  max-inline-size: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.a-print-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+
+.a-slip {
+  margin-block-end: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #b9aca2;
+  border-radius: 10px;
+  background: #fff;
+  break-inside: avoid;
+}
+
+.a-slip header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.a-slip h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.a-slip table {
+  inline-size: 100%;
+  margin-block: 1rem;
+  border-collapse: collapse;
+}
+
+.a-slip th,
+.a-slip td {
+  padding: 0.4rem;
+  border-block-end: 1px solid #ddd;
+  text-align: start;
+}
+
+.a-slip-total {
+  font-size: 1.15rem;
+}
+
+@media print {
+  body.admin {
+    background: #fff;
+  }
+
+  .a-print-bar {
+    display: none;
+  }
+
+  .a-slip {
+    border: 0;
+    break-after: page;
+  }
+}
+
+.a-bad {
+  color: #8a1c12;
+  font-weight: 700;
+}
+
+/* Alertes du tableau de bord */
+.a-alerts ul {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.a-alert {
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border-inline-start: 5px solid #d48a00;
+  background: #fdf3dd;
+}
+
+.a-alert-danger {
+  border-inline-start-color: #c0392b;
+  background: #fbe5e2;
+}
+
+.a-qr svg {
+  display: block;
+  inline-size: 200px;
+  block-size: 200px;
+  margin-block: 0.75rem;
+  background: #fff;
+}
+
+.a-codes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+}
+
+/* Assistant : conversation */
+.a-chat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.a-chat li {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  max-width: 52rem;
+}
+
+.a-chat-q {
+  align-self: flex-end;
+  background: #2a1f1a;
+  color: #fff;
+}
+
+.a-chat-a {
+  align-self: flex-start;
+  background: #f6efe8;
+}

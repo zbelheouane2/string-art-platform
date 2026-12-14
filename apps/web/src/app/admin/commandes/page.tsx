@@ -4,10 +4,15 @@ import { can } from "@/lib/admin/permissions";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { wilayaName } from "@/config/wilayas";
-import { confirmationLink } from "@/lib/admin/orderConfirmation";
-import { trackingLink } from "@/lib/admin/trackingMessage";
-import { setOrderStatusAction, setTrackingAction } from "../actions";
+import { riskForOrders } from "@/lib/admin/riskData";
 import { AdminShell, Flash, STATUS_FR, da, dateFr } from "../AdminShell";
+import { OrderActions } from "../_ui/OrderActions";
+import { RiskBadge } from "../_ui/RiskBadge";
+import { bulkStatusAction } from "../_actions/orders";
+import { bulkCreateParcelsAction } from "../_actions/shipping";
+import { getSetting } from "@/lib/settings";
+import { providerFor } from "@/lib/shipping";
+import { SOURCE_FR } from "@/lib/admin/sourceLabels";
 import { EraseCustomer } from "../_ui/EraseCustomer";
 import { isErasedAddress } from "@/lib/admin/erasure";
 
@@ -29,19 +34,32 @@ function searchWhere(term: string): Prisma.OrderWhereInput {
 
 type Address = { recipient?: { fullName?: string; phone?: string }; wilaya?: string; commune?: string; note?: string; gift?: { message?: string } | null };
 
-/** Commandes (100 dernières), filtrables par état. Données personnelles visibles ici seulement. */
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ etat?: string; q?: string; ok?: string; erreur?: string }> }) {
+const PER_PAGE = 50;
+
+/** Commandes (50 par page), filtrables par état, avec actions groupées. Données personnelles visibles ici seulement. */
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ etat?: string; q?: string; page?: string; ok?: string; erreur?: string }> }) {
   const me = await requireAdmin("orders");
+  const carrierAccounts = await getSetting("carrierApi");
+  const parcelsApi = Object.keys(carrierAccounts).some((c) => providerFor(c, carrierAccounts[c]));
   const q = await searchParams;
   const etat = q.etat && q.etat in STATUS_FR ? q.etat : undefined;
   const search = (q.q ?? "").trim().slice(0, 60);
+  const where = { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) };
+  const total = await db().order.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pageNo = Math.min(pages, Math.max(1, Number.parseInt(q.page ?? "1", 10) || 1));
+  const listUrl = (n: number) => {
+    const p = new URLSearchParams({ ...(etat ? { etat } : {}), ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString();
+    return `/admin/commandes${p ? `?${p}` : ""}`;
+  };
   const orders = await db().order.findMany({
-    where: { ...(etat ? { status: etat as never } : {}), ...(search ? searchWhere(search) : {}) },
+    where,
     orderBy: { createdAt: "desc" },
-    take: 100,
-    include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } } },
+    skip: (pageNo - 1) * PER_PAGE,
+    take: PER_PAGE,
+    include: { customer: true, deliveryMethod: true, items: { include: { product: true } }, payments: { include: { paymentMethod: true } }, _count: { select: { notes: true } } },
   });
-  const carriers = await db().carrier.findMany();
+  const [carriers, risks] = await Promise.all([db().carrier.findMany(), riskForOrders(orders)]);
   const owner = me.uid === OWNER_UID;
   return (
     <AdminShell title="Commandes" current="/admin/commandes">
@@ -57,6 +75,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             Rechercher
           </button>
         </form>
+        <Link className="a-btn a-btn-sm" href="/admin/commandes/nouvelle">
+          Nouvelle commande
+        </Link>
         {can(me.role, "ordersExport") && (
           <a className="a-btn a-btn-sm a-btn-ghost" href={`/admin/commandes/export.xlsx${etat ? `?etat=${etat}` : ""}`}>
             Exporter en Excel
@@ -76,10 +97,42 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {orders.length === 0 ? (
         <p className="a-muted">Aucune commande.</p>
       ) : (
+        <>
+        <form id="bulk" action={bulkStatusAction} className="a-bulk" aria-label="Actions sur les commandes cochées">
+          <input type="hidden" name="back" value={listUrl(pageNo)} />
+          <span className="a-muted a-small">Commandes cochées :</span>
+          <label className="visually-hidden" htmlFor="bulk-status">
+            Nouvel état des commandes cochées
+          </label>
+          <select id="bulk-status" name="bulkStatus" className="a-input a-input-sm" defaultValue="">
+            <option value="" disabled>
+              Passer à…
+            </option>
+            {Object.entries(STATUS_FR).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="a-btn a-btn-sm">
+            Appliquer
+          </button>
+          <button type="submit" className="a-btn a-btn-sm a-btn-ghost" formAction="/admin/commandes/imprimer" formMethod="get" formTarget="_blank">
+            Imprimer les bons de préparation
+          </button>
+          {parcelsApi && (
+            <button type="submit" className="a-btn a-btn-sm a-btn-ghost" formAction={bulkCreateParcelsAction}>
+              Créer les colis (commandes confirmées)
+            </button>
+          )}
+        </form>
         <div className="a-table-wrap">
           <table className="a-table a-table-cards">
             <thead>
               <tr>
+                <th>
+                  <span className="visually-hidden">Choisir</span>
+                </th>
                 <th>Commande</th>
                 <th>Client</th>
                 <th>Livraison</th>
@@ -92,42 +145,21 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {orders.map((o) => {
                 const a = o.shippingAddress as Address;
                 const carrier = carriers.find((c) => c.code === o.deliveryMethod?.provider);
-                // Cadeau : on confirme avec l'acheteur (le destinataire ne doit pas forcément savoir).
-                const contact = a.gift ? { fullName: o.customer.fullName, phone: o.customer.phone ?? "" } : { fullName: a.recipient?.fullName ?? "", phone: a.recipient?.phone ?? "" };
-                const waLink =
-                  o.status === "PENDING"
-                    ? confirmationLink({
-                        number: o.number,
-                        locale: o.customer.locale,
-                        ...contact,
-                        items: o.items.map((i) => ({ quantity: i.quantity, names: i.product.names as Record<string, string> })),
-                        totalMinor: o.totalMinor,
-                        currency: o.currency,
-                        deliveryPending: o.deliveryFeeMinor === null,
-                        wilaya: a.wilaya ?? "",
-                        giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
-                      })
-                    : null;
-                // Colis parti : message de suivi (numéro de colis et lien de la société), même destinataire que la confirmation.
-                const trackLink =
-                  o.status === "SHIPPED"
-                    ? trackingLink({
-                        number: o.number,
-                        locale: o.customer.locale,
-                        ...contact,
-                        carrierName: carrier?.name ?? null,
-                        trackingNumber: o.trackingNumber,
-                        trackingUrl: carrier?.trackingUrl ?? null,
-                        cashOnDelivery: o.payments.some((p) => p.paymentMethod.code === "cod"),
-                        giftRecipient: a.gift ? (a.recipient?.fullName ?? null) : null,
-                      })
-                    : null;
+                const risk = risks.get(o.number);
                 return (
                   <tr key={o.id}>
+                    <td className="a-pick">
+                      <input type="checkbox" name="n" value={o.number} form="bulk" aria-label={`Choisir ${o.number}`} />
+                    </td>
                     <td data-label="Commande">
-                      <strong>{o.number}</strong>
+                      <Link href={`/admin/commandes/${o.number}`} className="a-order-link">
+                        <strong>{o.number}</strong>
+                      </Link>
                       <br />
                       <span className="a-muted">{dateFr(o.createdAt)}</span>
+                      {o.source !== "site" && <span className="a-tag">{SOURCE_FR[o.source] ?? o.source}</span>}
+                      {risk && <RiskBadge risk={risk} />}
+                      {o._count.notes > 0 && <span className="a-tag">{o._count.notes === 1 ? "1 note" : `${o._count.notes} notes`}</span>}
                     </td>
                     <td data-label="Client">
                       {a.recipient?.fullName}
@@ -165,63 +197,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     </td>
                     <td data-label="État">
                       <span className={`a-status a-status-${o.status.toLowerCase()}`}>{STATUS_FR[o.status]}</span>
-                      {o.status === "PENDING" && (
-                        <div className="a-confirm">
-                          {waLink ? (
-                            <a className="a-btn a-btn-sm a-btn-wa" href={waLink} target="_blank" rel="noopener noreferrer">
-                              Confirmer sur WhatsApp
-                            </a>
-                          ) : (
-                            <span className="a-muted">Numéro WhatsApp invalide</span>
-                          )}
-                          <form action={setOrderStatusAction}>
-                            <input type="hidden" name="number" value={o.number} />
-                            <input type="hidden" name="status" value="CONFIRMED" />
-                            <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
-                              Marquer confirmée
-                            </button>
-                          </form>
-                        </div>
-                      )}
-                      {(o.status === "CONFIRMED" || o.status === "SHIPPED") && (
-                        <form action={setTrackingAction} className="a-inline a-tracking">
-                          <input type="hidden" name="number" value={o.number} />
-                          <label className="visually-hidden" htmlFor={`tr-${o.number}`}>
-                            Numéro de colis de {o.number}
-                          </label>
-                          <input id={`tr-${o.number}`} name="tracking" className="a-input a-input-sm" dir="ltr" defaultValue={o.trackingNumber ?? ""} placeholder="N° de colis" maxLength={40} />
-                          <button type="submit" className="a-btn a-btn-sm a-btn-ghost">
-                            Enregistrer
-                          </button>
-                        </form>
-                      )}
-                      {o.status === "SHIPPED" && (
-                        <div className="a-confirm">
-                          {trackLink ? (
-                            <a className="a-btn a-btn-sm a-btn-wa" href={trackLink} target="_blank" rel="noopener noreferrer">
-                              Envoyer le suivi sur WhatsApp
-                            </a>
-                          ) : (
-                            <span className="a-muted">Numéro WhatsApp invalide</span>
-                          )}
-                        </div>
-                      )}
-                      <form action={setOrderStatusAction} className="a-inline">
-                        <input type="hidden" name="number" value={o.number} />
-                        <label className="visually-hidden" htmlFor={`st-${o.number}`}>
-                          État de {o.number}
-                        </label>
-                        <select id={`st-${o.number}`} name="status" defaultValue={o.status} className="a-input a-input-sm">
-                          {Object.entries(STATUS_FR).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="submit" className="a-btn a-btn-sm">
-                          OK
-                        </button>
-                      </form>
+                      <OrderActions order={o} carrier={carrier} back="/admin/commandes" />
                     </td>
                   </tr>
                 );
@@ -229,6 +205,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </tbody>
           </table>
         </div>
+        {pages > 1 && (
+          <nav className="a-pager" aria-label="Pages">
+            {pageNo > 1 && <Link href={listUrl(pageNo - 1)}>← Plus récentes</Link>}
+            <span className="a-muted">
+              Page {pageNo} sur {pages} · {total} commandes
+            </span>
+            {pageNo < pages && <Link href={listUrl(pageNo + 1)}>Plus anciennes →</Link>}
+          </nav>
+        )}
+        </>
       )}
     </AdminShell>
   );
