@@ -1,5 +1,8 @@
 # Historique
 
+## 2026-12-15
+- **Gabarit numéroté en quatre coins adhésifs** (demande du propriétaire : une feuille entière sous les clous reste prisonnière du fil après le portrait). `scripts/coins-adhesifs.py` + `coins-adhesifs-pdf.cjs` : le centre est évidé à 3,5 mm à l'extérieur du cercle des clous, et le reste est découpé en quatre coins A, B, C, D à coller sur la planche, clous déjà posés. PDF A3 (un coin entier par feuille) et A4 (un coin par feuille, en deux moitiés 1-30 et 31-60 coupées sur la diagonale), pointillés de coupe, règle de contrôle de 10 cm. Les coupes tombent toujours entre deux numéros. Le gabarit plein (`planche-impression.py`) reste disponible pour le perçage. Tests : `test_coins_adhesifs.py`.
+
 ## 2026-12-14
 - **Comptes à brancher plus tard** (demande du propriétaire : « je n'ai pas encore de compte confirmé ») : écrans de réglage prêts pour **Yalidine / ZR Express** (création des colis depuis l'admin, à l'unité ou groupée, et mise à jour automatique Livrée / Retournée), **WhatsApp Business** (demande de confirmation et suivi envoyés automatiquement, « Oui » du client qui confirme la commande) et l'**assistant** (questions sur les ventes et le stock, clé API Anthropic). Les clés se saisissent dans l'admin et ne sont jamais réaffichées. Chemins de l'API ZR Express à vérifier à l'ouverture du compte.
 - Migration `20261214132527_whatsapp_messages` (table `WhatsAppMessage`). Dépendance `@anthropic-ai/sdk`. Tests : `carriers.test.ts`, `whatsappCloud.test.ts`, `assistant.test.ts`, `admin-lot3.spec.ts`.
